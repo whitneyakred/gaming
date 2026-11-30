@@ -1,6 +1,6 @@
 // A small, decorative ocean: fixed creature count, capped resolution, no work offscreen.
 const hero=document.querySelector('.hero'), canvas=document.querySelector('#ocean-life');
-const context=canvas.getContext('2d'), toggle=document.querySelector('.motion');
+const context=canvas.getContext('2d');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let paused=reduced.matches, visible=true, clock=0, previous=0, frame=0;
 const shark=new Image();shark.src='/shark.png';
@@ -23,6 +23,6 @@ function draw(){
  }
 }
 function tick(now){frame=0;if(paused||!visible||document.hidden)return;if(previous){clock+=Math.min((now-previous)/1000,.05);}previous=now;draw();frame=requestAnimationFrame(tick);}
-function sync(){cancelAnimationFrame(frame);previous=0;hero.classList.toggle('still',paused);toggle.textContent=paused?'Animate ocean':'Pause ocean';toggle.setAttribute('aria-pressed',String(paused));draw();if(!paused&&visible&&!document.hidden)frame=requestAnimationFrame(tick);}
-toggle.addEventListener('click',()=>{paused=!paused;sync();});reduced.addEventListener('change',()=>{paused=reduced.matches;sync();});
+function sync(){cancelAnimationFrame(frame);previous=0;hero.classList.toggle('still',paused);draw();if(!paused&&visible&&!document.hidden)frame=requestAnimationFrame(tick);}
+reduced.addEventListener('change',()=>{paused=reduced.matches;sync();});
 document.addEventListener('visibilitychange',sync);new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();}).observe(hero);new ResizeObserver(resize).observe(hero);shark.addEventListener('load',draw);resize();sync();
