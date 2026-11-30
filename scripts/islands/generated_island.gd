@@ -78,7 +78,7 @@ func _ready() -> void:
 	terrain = IslandGround.new()
 	terrain.name = "Terrain"
 	add_child(terrain)
-	terrain.build(coast_points,terrain_seed,true,IslandHabitat.clearing_half(scene))
+	terrain.build(coast_points,terrain_seed,true,IslandHabitat.clearing_half(scene),scene)
 
 func challenge_position() -> Vector2:
 	return to_global(Vector2(0,-220))

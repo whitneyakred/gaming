@@ -1,5 +1,7 @@
 # Generated island habitat pass
 
+Newest update: [painted islands](painted-islands.md) repaints this terrain in the island-art palette, adds a themed floor and props for each minigame clearing, and adds rough coastlines for new voyages.
+
 The [November 29 follow-up](island-polish.md) replaces clustered placement and scenic endpoints with evenly distributed cover and harvestable berry bushes. Validation below records the original habitat pass.
 
 The sailing world stays procedural. Minigame entry now keeps the real generated

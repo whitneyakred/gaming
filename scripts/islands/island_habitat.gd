@@ -20,6 +20,30 @@ static func clearing_half(scene: String) -> Vector2:
 		"crab_cove", "parrot_point": return Vector2(380,350)
 		"tiki_totems": return Vector2(230,350)
 	return Vector2(560,460)
+## Painted floor for each minigame's clearing (palette from the island art).
+## mode: 0 mottled ground, 1 paved stone, 2 marsh with puddles.
+const FLOORS := {
+	"sand": {mode = 0, base = "f1dbcb", patch = "e4c7b2", dark = "d9bca6", speck = "ffffff"},
+	"meadow": {mode = 0, base = "6f8f72", patch = "4f6b5e", dark = "e4c7b2", speck = "566c5d", light = "94ae88", flowers = 0.12},
+	"blossom": {mode = 0, base = "6f8f72", patch = "94ae88", dark = "4f6b5e", speck = "566c5d", light = "94ae88", flowers = 0.32},
+	"forest": {mode = 0, base = "566c5d", patch = "4f6b5e", dark = "3e5a55", speck = "3e5a55", light = "6f8f72", flowers = 0.03},
+	"dirt": {mode = 0, base = "c9a386", patch = "b48b6a", dark = "8c6652", speck = "e4c7b2"},
+	"ruins": {mode = 1, base = "c2b8c0", patch = "a89ca8", dark = "8a7e8e", line = "6b5f73", moss = "6f8f72", moss_amount = 0.3},
+	"dark_ruins": {mode = 1, base = "a89ca8", patch = "8a7e8e", dark = "6b5f73", line = "5a5064", moss = "566c5d", moss_amount = 0.35},
+	"wet_rock": {mode = 1, base = "a89ca8", patch = "8a7e8e", dark = "6b5f73", line = "5a5064", moss = "749ebe", moss_amount = 0.08},
+	"marsh": {mode = 2, base = "566c5d", patch = "4f6b5e", dark = "6f8f72", speck = "3e5a55", line = "d9e4ed", flowers = 0.02},
+}
+const SCENE_FLOORS := {
+	"island": "meadow", "treasure_island": "sand", "crab_cove": "sand", "turtle_beach": "sand",
+	"seagull_roost": "sand", "cannon_cove": "sand", "coconut_squall": "sand", "quicksand_flats": "sand",
+	"tiki_totems": "ruins", "skull_rock": "dark_ruins", "slippery_rocks": "wet_rock",
+	"smugglers_den": "dirt", "powder_keg_point": "dirt", "parrot_point": "meadow",
+	"bee_hive_hill": "blossom", "timber_isle": "meadow", "firefly_hollow": "forest",
+	"overgrown_isle": "forest", "mosquito_marsh": "marsh",
+}
+static func floor_style(scene: String) -> Dictionary:
+	return FLOORS[SCENE_FLOORS.get(scene.get_file().get_basename(), "meadow")]
+
 static func trail_distance(point: Vector2, trails: Array[PackedVector2Array]) -> float:
 	var result := INF
 	for trail in trails:

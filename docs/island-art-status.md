@@ -9,7 +9,7 @@ Previous batch: [Bee Hive Hill and Mosquito Marsh](minigame-art-batch-one.md).
 
 Latest follow-up: [berry trails and minigame briefing](island-polish.md).
 
-Current presentation: [generated island habitats](island-habitats.md). Complete island paintings are concepts/standalone resources; voyage minigames overlay only gameplay sprites on the generated clearing.
+Current presentation: [painted generated islands](painted-islands.md), which builds on [generated island habitats](island-habitats.md). Complete island paintings are concepts/standalone resources; voyage minigames overlay only gameplay sprites on the generated clearing.
 
 The November 29 artwork integration covers Treasure Island, Crab Cove, Tiki Totems,
 and Parrot Point. The original teammate packs are retained under `assets/minigames/`;

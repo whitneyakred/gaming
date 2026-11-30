@@ -30,6 +30,10 @@ func rebuild_collision() -> void:
 	for island in ship.get_islands():
 		var totem := island.get_node_or_null("MinigameTotem") as Node2D
 		if totem != null: collision.insert("totem:"+str(island.name),totem.global_position,18.0)
+		var decor: IslandDecor = island.terrain.decor if island is GeneratedIsland and is_instance_valid(island.terrain) else null
+		if decor != null:
+			for i in decor.solids.size():
+				collision.insert("decor:"+str(island.name)+":"+str(i),island.to_global(decor.solids[i].point),decor.solids[i].radius)
 
 static func icon(index: int) -> AtlasTexture:
 	var result := AtlasTexture.new()
@@ -124,6 +128,10 @@ func _process(delta: float) -> void:
 		var totem := island.get_node_or_null("MinigameTotem") as MinigameTotem
 		if totem != null and totem.visible and view.has_point(totem.global_position):
 			depth_objects.append({"point":totem.global_position,"totem":totem})
+		var decor: IslandDecor = island.terrain.decor if island is GeneratedIsland and is_instance_valid(island.terrain) else null
+		if decor != null and view.intersects(Rect2(island.global_position,Vector2.ZERO).grow(float(island.get("footprint"))+200.0)):
+			for prop in decor.tall:
+				if view.has_point(prop.global_position): depth_objects.append({"point":prop.global_position,"totem":prop})
 	depth_objects.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.point.y < b.point.y)
 	var depths := {}
 	for i in depth_objects.size():

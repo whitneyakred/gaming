@@ -1,5 +1,7 @@
 # Generated islands
 
+Newest update: [painted islands](painted-islands.md). Generated islands now use the island-art palette and pixel scale, with a themed floor for each minigame clearing and themed props. New voyages get rough coastlines (layout version 3). This supersedes the terrain, clearing and atlas descriptions below.
+
 Latest visual update: [island habitats, trails and ground cover](island-habitats.md). This supersedes the older no-path/flat-clearing descriptions below.
 
 Current branch update: [clearing challenges and interaction polish](clearing-challenges.md).
@@ -19,7 +21,7 @@ Originally implemented on `codex/procedural-islands`; merged into `systems-revam
 
 ## Performance and multiplayer
 
-Terrain is built once from the world seed and layout version. No terrain vertices or textures are sent in ongoing snapshots. Both host and guest generate the same coastlines. Layout versions outside 1–2 are rejected by snapshot validation.
+Terrain is built once from the world seed and layout version. No terrain vertices or textures are sent in ongoing snapshots. Both host and guest generate the same coastlines. Layout versions outside 1–3 are rejected by snapshot validation (version 3 was added by [painted islands](painted-islands.md)).
 
 Terrain uses static Polygon2D layers sharing one atlas, nearest sampling and a narrow shoreline strip. There are no terrain process callbacks or full-world water meshes. Land queries reject points outside cached bounds; shark navigation caches static island outlines. A loading overlay is shown before world creation and stays through a guest's first valid snapshot. Generation is synchronous and short in the measured desktop case; the overlay is not a background loading thread.
 
