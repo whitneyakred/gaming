@@ -26,6 +26,7 @@ func _run() -> void:
 	_check(crew.splash_serial == 1,"Plank landing emits one authoritative splash")
 	var splash = get_nodes_in_group("water_splashes").back()
 	_check(splash.get_children().any(func(node): return node is AudioStreamPlayer2D and node.playing and node.bus == "Effects"),"Plank splash plays positional Effects audio")
+	_check(splash.volume_db == -3.0, "Plank retains its impact volume")
 	_check(crew.swim_speed < crew.walk_speed, "Swimming is slower")
 	_check(not crew.try_use_station(ship.get_node("Sail")), "Swimming blocks station claims")
 	var world: Vector2 = crew.global_position
@@ -47,6 +48,7 @@ func _run() -> void:
 	crew.global_position = island.global_position+Vector2(7000,7000)
 	access.update_crew(crew)
 	_check(not crew.on_land and crew.splash_serial == before+1,"Walking from shore emits a splash")
+	_check(get_nodes_in_group("water_splashes").back().volume_db == -12.0, "Shore splash is nine decibels quieter than plank impact")
 	access.update_crew(crew)
 	_check(crew.splash_serial == before+1,"Remaining in water does not repeat the splash")
 	crew.update_land(true)

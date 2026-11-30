@@ -143,5 +143,6 @@ func splash_water(crew: CharacterBody2D) -> void:
 	crew.splash_serial += 1
 	crew.splash_position = crew.global_position
 	var splash := preload("res://scripts/visuals/water_splash.gd").new()
+	splash.volume_db = -3.0 if crew.access_motion == &"jump" else -12.0
 	ship.add_child(splash)
 	splash.global_position = crew.global_position

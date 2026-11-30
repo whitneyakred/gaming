@@ -995,6 +995,7 @@ func apply_snapshot(data: Dictionary) -> void:
 			player.splash_serial = entry.get("splash",0)
 			if splash_seen and entry.get("splash_position") is Vector2:
 				var splash := preload("res://scripts/visuals/water_splash.gd").new()
+				splash.volume_db = -3.0 if entry.get("access_motion", &"") in [&"dunk", &"surface"] else -12.0
 				ship.add_child(splash)
 				splash.global_position = entry.splash_position
 		player.island_challenge = entry.get("island_challenge", false)

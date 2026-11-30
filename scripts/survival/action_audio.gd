@@ -59,6 +59,17 @@ static func make(kind: String) -> AudioStreamWAV:
 		elif kind in ["firefly_catch", "turtle_safe"]:
 			var note := 880.0 if kind == "firefly_catch" else 660.0
 			value = (sin(TAU * note * t) + sin(TAU * note * 1.5 * t) * 0.35) * 0.25
+		elif kind == "craft_complete":
+			# Two soft workbench taps followed by a short metallic completion note.
+			var tap := fposmod(t, 0.11)
+			value = (sin(TAU * 210 * tap) * 0.5 + rng.randf_range(-1, 1) * 0.2) * exp(-tap * 90)
+			if u > 0.55: value += sin(TAU * 1040 * t) * 0.16 * sin(PI * (u - 0.55) / 0.45)
+		elif kind == "gull_shoo":
+			phase += TAU * (900 + sin(u * PI) * 500) / sample_rate
+			value = (sin(phase) + sin(phase * 2) * 0.2) * 0.22
+		elif kind == "sand_sink":
+			filtered = lerpf(filtered, rng.randf_range(-1, 1), 0.08)
+			value = filtered * 0.8 + sin(TAU * 95 * t) * 0.12
 		bytes.encode_s16(i*2, int(clampf(value * envelope,-1.0,1.0) * 19000))
 	var sound := AudioStreamWAV.new()
 	sound.format = AudioStreamWAV.FORMAT_16_BITS

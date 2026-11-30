@@ -3,6 +3,7 @@ extends Node2D
 const LIFETIME := 0.75
 var age: float = 0.0
 var play_sound := true
+@export var volume_db: float = -12.0
 static var sound: AudioStreamWAV
 
 func _ready() -> void:
@@ -19,7 +20,7 @@ func _ready() -> void:
 		voice.stream = sound
 		voice.bus = "Effects"
 		voice.max_distance = 900.0
-		voice.volume_db = -3.0
+		voice.volume_db = volume_db
 		add_child(voice)
 		voice.play()
 

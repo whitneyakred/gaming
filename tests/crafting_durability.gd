@@ -21,6 +21,7 @@ func run() -> void:
 		for material: String in CraftingStation.RECIPES[recipe]:
 			assert(service.inventory.try_add(StringName(material), CraftingStation.RECIPES[recipe][material]))
 		assert(bench.craft(service, recipe, service.view_revision))
+		assert(service.get_node("CraftSound").playing)
 		assert(service.inventory.get_quantity(StringName(recipe)) == 1)
 		var slot := 0
 		while service.inventory.slots[slot].get("id") != StringName(recipe): slot += 1
@@ -41,9 +42,11 @@ func run() -> void:
 		assert(service.inventory.wear(0, item.max_durability))
 		assert(service.inventory.slots[0].is_empty())
 	service.inventory.clear()
+	service.get_node("CraftSound").stop()
 	service.inventory.try_add(&"wood", 3)
 	var before = service.inventory.capture()
 	assert(not bench.craft(service, "axe", service.view_revision))
+	assert(not service.get_node("CraftSound").playing)
 	assert(before == service.inventory.capture())
 	assert(not bench.craft(service, "unknown", service.view_revision))
 	service.inventory.try_add(&"stone", 3)
@@ -69,6 +72,23 @@ func run() -> void:
 		await get_tree().create_timer(1.0).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("res://output/crafting-preview.png")
+	var voice = service.get_node("CraftSound")
+	voice.stop()
+	var was_online: bool = NetworkSession.online
+	var previous_id: int = service.network_id
+	NetworkSession.online = true
+	service.network_id = NetworkSession.local_id + 1
+	service.feedback.emit("Crafted Axe!")
+	assert(not voice.playing)
+	service.network_id = NetworkSession.local_id
+	service.feedback.emit("Crafted Axe!")
+	assert(voice.playing)
+	NetworkSession.online = was_online
+	service.network_id = previous_id
+	voice.stop()
+	world.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	print("CRAFTING AND DURABILITY PASS")
 	get_tree().quit()
 

@@ -43,6 +43,7 @@ func _ready() -> void:
 	hud = get_node("InventoryHUD")
 	publish()
 	hud.bind_service(self)
+	feedback.connect(func(message: String) -> void: CraftingStation.play_feedback(self, message))
 	var held_item := HeldItem.new()
 	held_item.service = self
 	player.presentation.add_child(held_item)

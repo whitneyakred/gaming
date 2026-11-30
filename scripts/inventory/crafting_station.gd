@@ -45,3 +45,20 @@ static func available(service: InventoryService, material: StringName) -> int:
 		for entry in VoyageState.get_ship_storage(service.storage_slots, chest_id).capture():
 			if entry.get("id") == material: total += int(entry.quantity)
 	return total
+
+# The existing reliable feedback arrives only after the authoritative transaction.
+# One reusable local voice avoids duplicate sounds for other crew members.
+static var craft_sound: AudioStreamWAV
+static func play_feedback(service: InventoryService, message: String) -> void:
+	if NetworkSession.online and service.network_id != NetworkSession.local_id: return
+	if not message.begins_with("Crafted "): return
+	if craft_sound == null: craft_sound = ActionAudio.make("craft_complete")
+	var voice := service.get_node_or_null("CraftSound") as AudioStreamPlayer
+	if voice == null:
+		voice = AudioStreamPlayer.new()
+		voice.name = "CraftSound"
+		voice.stream = craft_sound
+		voice.bus = "Effects"
+		voice.volume_db = -8.0
+		service.add_child(voice)
+	voice.play()
