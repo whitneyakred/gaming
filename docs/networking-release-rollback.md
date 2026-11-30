@@ -1,5 +1,22 @@
 # Networking playtest release and rollback
 
+## November 29 turtle and firefly art batch (protocol 25)
+
+- Source: `c2d85fd` on `systems-revamp`, pushed to GitHub.
+- Pages: https://6f214ee6.holy-ship.pages.dev
+- Harbor: `bfaeb310-b19f-4549-85f0-307d0c79e490`.
+- Rollback pair: Pages https://939bc19d.holy-ship.pages.dev and Harbor
+  `15e0817a-8d81-4915-9626-a466b0d29a0f`.
+
+Adds pixel-art nests, crawling hatchlings, sea targets, blinking fireflies,
+collection jars and capture sparkles. Reuses the existing coral crab animations.
+Short hatch/rescue/net/catch sounds respect Effects volume. See
+[art details, asset paths and generation prompts](minigame-art-batch-two.md).
+All 19 minigames passed; rendered integration passed 314 checks. Web/Windows
+exports and Harbor validation passed. The live pack matched the exported file.
+Two Chrome clients passed host/join, movement, runtime-error and host-disconnect
+checks. No protocol or save changes.
+
 ## November 29 hive and marsh art batch (protocol 25)
 
 - Source: `d7a98fb` on `systems-revamp`, pushed to GitHub.
