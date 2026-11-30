@@ -147,19 +147,6 @@ func add_habitat(plants: Array[Dictionary]) -> void:
 		add_child(path)
 		move_child(path,_court.get_index())
 	if not trails.is_empty(): path_polygon = trails[0]
-	# Quiet scenic endpoints make the branching paths lead somewhere distinct.
-	var props: Array[String] = [
-		"tiki_island/4_props/ruin_fallen_blocks.png",
-		"parrot_point_island/5_props/hibiscus_bush.png",
-		"treasure_island/2_props/driftwood_planks.png",
-		"tiki_island/4_props/stone_head.png",
-		"crab_cove_island/4_props/tide_rock_1.png"]
-	for trail in trails:
-		var at := trail[-1] + Vector2(0,-50)
-		if Geometry2D.is_point_in_polygon(at,coast_points):
-			var landmark := MinigameArt.sprite(self,props[biome_index],at)
-			landmark.name = "ScenicLandmark"
-			landmark.scale = Vector2.ONE*1.6
 	cover = IslandGroundCover.new()
 	cover.name = "GroundCover"
 	add_child(cover)

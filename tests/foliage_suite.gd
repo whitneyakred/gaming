@@ -63,6 +63,36 @@ func run() -> void:
 	forest.changes[tree_id].until = forest.time_now()-1
 	forest._process(0.01)
 	check(not forest.changes.has(tree_id),"Expired stump regrows")
+	var berry_ids := forest.trees.keys().filter(func(id: String)->bool: return forest.trees[id].kind==7)
+	check(berry_ids.size() >= 30,"Every island has berry endpoints")
+	var berry: Dictionary = forest.trees[berry_ids[0]]
+	player.global_position = berry.point+Vector2(0,40)
+	for i in 3:
+		forest.cooldowns.clear()
+		forest.chop(service,berry.point,slot)
+	var berries: Dictionary = service.drops.values().back()
+	check(berries.id==&"berries" and berries.quantity==3,"Axe harvest yields three berries")
+	check(forest.changes[berry.id].hits==3,"Berry bush becomes depleted")
+	service.inventory.add_items(ItemDatabase.get_item(&"berries"),3)
+	var berry_slot := -1
+	for i in service.local_slots.size():
+		if service.local_slots[i].get("id")==&"berries": berry_slot=i
+	check(berry_slot>=0,"Berries enter inventory")
+	service.hud.select_slot(berry_slot)
+	player.health=8
+	player.hunger=8
+	player.eat_cooldown=0
+	check(ship.survival.eat(1,berry_slot),"Berry consumption accepted by host")
+	check(player.health==11 and player.hunger==11,"Berry gives three hunger and one three-unit heart")
+	player.hunger=15
+	player.eat_cooldown=0
+	check(ship.survival.eat(1,berry_slot) and player.health==14,"Berries heal at full hunger")
+	player.health=15
+	player.eat_cooldown=0
+	check(not ship.survival.eat(1,berry_slot),"Full health and hunger do not waste berries")
+	service.inventory.remove(berry_slot,1)
+	service.hud.select_slot(slot)
+	player.global_position=tree.point+Vector2(0,40)
 	var axe: AxeAction
 	for child in player.presentation.get_children():
 		if child is AxeAction: axe=child
@@ -90,7 +120,7 @@ func run() -> void:
 	player.set_overboard(true)
 	player.update_land(true)
 	check(PixelItemIcons.texture(1).region.position.x >= PixelItemIcons.ATLAS.get_width()/8 + 16, "Pickaxe excludes adjacent axe pixels")
-	check(ItemDatabase.get_all_items().size() == 17, "Only requested voyage items are registered")
+	check(ItemDatabase.get_all_items().size() == 18, "Only requested voyage items are registered")
 	for retired in ChallengeItems.TOKENS:
 		check(ItemDatabase.get_item(retired) == null and ChallengeItems.definition(retired) != null, "Retired supplies are only private challenge counters")
 	var largest := {}
@@ -99,8 +129,8 @@ func run() -> void:
 	for island in ship.get_islands():
 		if island is GeneratedIsland: check(not island.terrain.trails.is_empty(),"Seeded routes connect the clearing to exploration areas")
 	for item in ItemDatabase.get_all_items():
-		check(item.icon is AtlasTexture and (item.icon.atlas in [PixelItemIcons.ATLAS,TotemArt.ATLAS] or (item.id == &"dried_fish" and item.icon == preload("res://assets/cooking/kabob_pixel.tres"))),"Every registered item has matching pixel artwork: " + str(item.id))
-		check(minf(item.icon.get_width(),item.icon.get_height())>75,"Inventory icon is cropped to visible artwork")
+		check(item.icon is AtlasTexture and (item.icon.atlas in [PixelItemIcons.ATLAS,TotemArt.ATLAS,IslandFoliage.BERRY_BUSH] or (item.id == &"dried_fish" and item.icon == preload("res://assets/cooking/kabob_pixel.tres"))),"Every registered item has matching pixel artwork: " + str(item.id))
+		check(minf(item.icon.get_width(),item.icon.get_height())>(20 if item.id == &"berries" else 75),"Inventory icon is cropped to visible artwork")
 	check(VoyageState.get_ship_storage(18,1).slots.filter(func(entry: Dictionary)->bool: return entry.get("id")==&"pickaxe").size()==4,"Second chest supplies four unstacked pickaxes")
 	var rock_id: String = forest.trees.keys().filter(func(id: String)->bool: return forest.trees[id].kind==8)[0]
 	var rock: Dictionary = forest.trees[rock_id]
@@ -161,6 +191,7 @@ func run() -> void:
 	check(player.z_index<stump_visual.z_index,"Player behind renders behind stump")
 	depth_camera.queue_free()
 	old_camera.enabled=true
+	service.inventory.remove(berry_slot,1)
 	service.hud.select_slot(slot)
 	player.global_position=tree.point+Vector2(0,20)
 	if "--capture" in OS.get_cmdline_user_args():

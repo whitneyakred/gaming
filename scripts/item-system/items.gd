@@ -6,6 +6,7 @@ const COCONUT_WHOLE_ICON := preload("res://assets/items/coconut_whole.png")
 
 
 func _ready() -> void:
+	ItemDatabase.register_item(make_item(&"berries","Rainbow Berries","Hold to eat: restores 3 hunger and 1 heart.",20,ItemData.Category.FOOD))
 	ItemDatabase.register_item(make_item(&"pickaxe","Pickaxe","Click a rock to mine stone.",1,ItemData.Category.TOOL))
 	ItemDatabase.register_item(make_item(&"stone","Stone","Stone gathered from island rocks.",30,ItemData.Category.MATERIAL))
 	ItemDatabase.register_item(make_item(&"axe","Axe","Click near a tree to chop. Three hits yield wood.",1,ItemData.Category.TOOL))

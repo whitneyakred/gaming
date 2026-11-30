@@ -24,7 +24,7 @@ func start() -> void:
 	if active: return
 	slot = service.hud.selected
 	item = service.local_slots[slot].get("id", &"")
-	if (service.player.health >= 15 if item == &"medpack" else service.player.hunger >= 15): return
+	if satisfied(): return
 	voice.stream = ActionAudio.make("bandage" if item == &"medpack" else "eat")
 	if item == &"medpack": medical_command("start")
 	active = true
@@ -38,7 +38,7 @@ func _process(delta: float) -> void:
 		crumb.position += crumb.velocity * delta
 	crumbs = crumbs.filter(func(c): return c.life > 0)
 	if active:
-		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or not DisplayServer.window_is_focused() or not service.can_handle_items() or service.hud.storage_open or service.hud.grill_open or service.hud.crafting_open or service.player.fishing_active or service.hud.selected != slot or service.local_slots[slot].get("id", &"") != item or (service.player.health >= 15 if item == &"medpack" else service.player.hunger >= 15):
+		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or not DisplayServer.window_is_focused() or not service.can_handle_items() or service.hud.storage_open or service.hud.grill_open or service.hud.crafting_open or service.player.fishing_active or service.hud.selected != slot or service.local_slots[slot].get("id", &"") != item or satisfied():
 			active = false
 			if item == &"medpack": medical_command("cancel")
 			elapsed = 0.0
@@ -78,3 +78,8 @@ func _draw() -> void:
 		var color: Color = crumb.color
 		color.a = minf(1,crumb.life*4)
 		draw_rect(Rect2(crumb.position,Vector2(3,3)),color)
+
+func satisfied() -> bool:
+	if item == &"medpack": return service.player.health >= 15
+	if item == &"berries": return service.player.hunger >= 15 and service.player.health >= 15
+	return service.player.hunger >= 15

@@ -278,12 +278,14 @@ func eat(id: int, slot: int) -> bool:
 	var service := service_for(id)
 	if not service or not service.can_handle_items() or service.hud.storage_open or service.hud.grill_open: return false
 	var player: CharacterBody2D = crew()[id]
-	if player.fishing_active or player.hunger>=15 or player.eat_cooldown>0 or slot != service.hud.selected: return false
+	if player.fishing_active or player.eat_cooldown>0 or slot != service.hud.selected: return false
 	var entries := service.inventory.capture()
 	if slot<0 or slot>=entries.size(): return false
 	var item: StringName = entries[slot].get("id", &"")
-	if item not in [&"fish_cod", &"dried_fish", &"coconut"]: return false
+	if item not in [&"fish_cod", &"dried_fish", &"coconut", &"berries"]: return false
+	if player.hunger >= 15 and (item != &"berries" or player.health >= 15): return false
 	service.inventory.remove(slot,1)
+	if item == &"berries": player.health = mini(15,player.health+3)
 	player.hunger=mini(15,player.hunger+(1 if item==&"fish_cod" else (2 if item==&"coconut" else 3)))
 	player.eat_cooldown=0.65
 	player.eat_serial+=1

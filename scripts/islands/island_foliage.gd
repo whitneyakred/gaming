@@ -2,6 +2,7 @@ class_name IslandFoliage
 extends Node2D
 ## Seeded scenery is local; only damaged trees are replicated reliably.
 const ATLAS = preload("res://assets/terrain/foliage.png")
+const BERRY_BUSH := preload("res://assets/minigames/parrot_point_island/5_props/hibiscus_bush.png")
 const REACH := 65.0
 const COOLDOWN := 0.6
 @export var regrow_seconds := 300.0
@@ -87,6 +88,12 @@ func rebuild() -> void:
 			rocks+=1
 		patches.append({"center":island.global_position,"plants":plants})
 		island.terrain.add_habitat(plants)
+		for index in island.terrain.trails.size():
+			var p: Vector2 = island.terrain.trails[index][-1]
+			var id := str(island.name)+":berry"+str(index)
+			var entry := {"id":id,"local":p,"point":island.to_global(p),"kind":7,"size":1.0,"phase":0.0}
+			plants.append(entry)
+			trees[id] = entry
 		# Only presentation color changes: IDs, species, collision and harvest stay stable.
 		for entry in plants:
 			entry["tint"] = IslandHabitat.tint(island.terrain_seed)
@@ -150,6 +157,13 @@ func paint(canvas: Node2D, entry: Dictionary) -> void:
 	var cell := Vector2(ATLAS.get_width()/4.0,ATLAS.get_height()/2.0)
 	var local_player: Node2D = NetworkSession.players.get(NetworkSession.local_id) if NetworkSession.online else ship.player
 	var stump: bool = changes.get(entry.id,{}).get("hits",0) == 3
+	if entry.kind == 7:
+		var art: Texture2D = icon(5) if stump else BERRY_BUSH
+		var dimensions := art.get_size() * (32.0 if stump else 64.0) / art.get_width()
+		var shake: float = flashes.get(entry.id,0.0)
+		canvas.draw_set_transform(entry.point+Vector2(sin(shake*75)*shake*8,0))
+		canvas.draw_texture_rect(art,Rect2(Vector2(-dimensions.x*0.5,-dimensions.y*0.8),dimensions),false)
+		return
 	if entry.kind >= 8:
 		var rock := PixelItemIcons.texture(31 if stump else 29+entry.kind-8)
 		var dimensions := Vector2(rock.get_width(),rock.get_height())
@@ -227,6 +241,9 @@ func chop(service: InventoryService, point: Vector2, slot: int) -> bool:
 	flashes[best] = 0.35
 	sound(hit_sound(trees[best],hits),trees[best].point)
 	if hits == 3:
+		if trees[best].kind == 7:
+			spawn_loot(service,trees[best].point,&"berries",3,Vector2(0,24))
+			return true
 		var palm: bool = trees[best].kind==3
 		spawn_loot(service,trees[best].point,&"stone" if mining else &"wood",1 if palm else randi_range(2,3),Vector2(25,18))
 		if palm: spawn_loot(service,trees[best].point,&"coconut",2,Vector2(-25,18))
