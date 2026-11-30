@@ -63,6 +63,7 @@ func _process(delta: float) -> void:
 
 func _spawn_splash() -> void:
 	var splash := SPLASH.new()
+	splash.play_sound = false # Anchor already owns its timed positional sound.
 	ship.add_child(splash)
 	splash.global_position = to_global(water_offset)
 	_voice.position = water_offset

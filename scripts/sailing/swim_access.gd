@@ -36,7 +36,9 @@ func update_crew(crew: CharacterBody2D) -> void:
 		if island.contains_land(crew.global_position):
 			land = true
 			break
+	var entered_water: bool = crew.on_land and not land
 	crew.update_land(land)
+	if entered_water: splash_water(crew)
 
 func candidate_phase(crew: CharacterBody2D) -> StringName:
 	if crew.health <= 0 or crew.island_challenge or crew.access_motion != &"" or crew.using_station or crew.inventory_open: return &""
@@ -124,11 +126,7 @@ func _place_access(crew: CharacterBody2D) -> void:
 func _finish_phase(crew: CharacterBody2D) -> void:
 	match crew.access_motion:
 		&"jump":
-			crew.splash_serial += 1
-			crew.splash_position = crew.global_position
-			var splash := preload("res://scripts/visuals/water_splash.gd").new()
-			ship.add_child(splash)
-			splash.global_position = crew.global_position
+			splash_water(crew)
 			crew.access_motion = &"dunk"
 		&"dunk": crew.access_motion = &"surface"
 		&"surface": crew.access_motion = &""
@@ -139,3 +137,11 @@ func _finish_phase(crew: CharacterBody2D) -> void:
 			crew.position = ladder_top
 	crew.access_start = ship.to_local(crew.global_position)
 	crew.access_progress = 0.0
+
+func splash_water(crew: CharacterBody2D) -> void:
+	# Called only by authoritative movement, never guest prediction or save restore.
+	crew.splash_serial += 1
+	crew.splash_position = crew.global_position
+	var splash := preload("res://scripts/visuals/water_splash.gd").new()
+	ship.add_child(splash)
+	splash.global_position = crew.global_position

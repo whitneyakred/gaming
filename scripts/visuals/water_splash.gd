@@ -2,12 +2,26 @@ extends Node2D
 ## One short-lived draw node: fixed droplet count, no textures or physics particles.
 const LIFETIME := 0.75
 var age: float = 0.0
+var play_sound := true
+static var sound: AudioStreamWAV
 
 func _ready() -> void:
 	add_to_group("water_splashes")
 	set_as_top_level(true)
 	global_rotation = 0.0
 	z_index = -1
+	if play_sound:
+		if sound == null:
+			var synth := FishingAudio.new()
+			sound = synth.synthesize("splash")
+			synth.free()
+		var voice := AudioStreamPlayer2D.new()
+		voice.stream = sound
+		voice.bus = "Effects"
+		voice.max_distance = 900.0
+		voice.volume_db = -3.0
+		add_child(voice)
+		voice.play()
 
 func _process(delta: float) -> void:
 	age += delta
