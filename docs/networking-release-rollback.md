@@ -1,5 +1,20 @@
 # Networking playtest release and rollback
 
+## November 29 hive and marsh art batch (protocol 25)
+
+- Source: `d7a98fb` on `systems-revamp`, pushed to GitHub.
+- Pages: https://939bc19d.holy-ship.pages.dev
+- Harbor: `15e0817a-8d81-4915-9626-a466b0d29a0f`.
+- Rollback pair: Pages https://2cb7258d.holy-ship.pages.dev and Harbor
+  `f1a22693-e89e-463d-b2b5-b5afb00d5f5d`.
+
+Adds animated pixel-art hives, honey, bees, torches, smoke and mosquitoes,
+with short action sounds. See [art batch notes](minigame-art-batch-one.md).
+All 19 minigames passed; the rendered art suite passed 310 checks. Web/Windows
+exports and Harbor validation passed. Live PCK matched the export exactly.
+Two live Chrome clients passed host/join, movement, runtime-error and host-disconnect checks.
+No network protocol or save changes.
+
 ## November 29 minigame UI fixes (protocol 25)
 
 - Source: `06c07c3` on `systems-revamp`, pushed to GitHub.
