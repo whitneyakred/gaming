@@ -1,6 +1,10 @@
 # Godot generated cache
 .godot/
 
+# Local screenshots, capture scripts and verification artifacts.
+# Previously tracked files remain tracked.
+/output/
+
 # Export output
 build/
 exports/
