@@ -1,5 +1,26 @@
 # Networking playtest release and rollback
 
+## November 29 mining pickup fix and timber/squall effects (protocol 25)
+
+- Source: `7c69445` (inventory), `4c910f6` (effects), pushed on `systems-revamp`.
+- Pages: https://83164e10.holy-ship.pages.dev
+- Harbor: `b96859f7-de54-42ca-891e-e26b5bc5b220`.
+- Rollback pair: Pages https://2c785620.holy-ship.pages.dev and Harbor
+  `70b7f131-4acf-464f-adbb-cae66d07a41a`.
+
+Retries full/partial floor pickups after bag capacity changes, including a tool
+breaking, and gives stack counters enough width. The original 188-to-2 deletion
+report was not reproduced: the regression retains 188 and puts new loot in a
+separate slot. See [evidence and limits](mining-pickup-fix.md).
+Adds wood-chip and coconut-impact animation/sounds; see [art notes](minigame-art-batch-four.md).
+
+Inventory/mining regression passed, plus 36 inventory checks, 3,410 foliage checks,
+all 19 minigames, and 324 rendered integration checks. Web/Windows exports and
+Harbor validation passed. Live PCK matched the export. Two Chrome clients passed
+host/join, movement, runtime-error and host-disconnect checks after correcting
+the smoke harness to verify the test-room identity before selecting its row.
+No protocol or save schema changes.
+
 ## November 29 roost, sand and rock art plus audio (protocol 25)
 
 - Source: `e9d060d` (art), `5315f15` (audio), pushed on `systems-revamp`.
