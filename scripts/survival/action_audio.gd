@@ -74,6 +74,11 @@ static func make(kind: String) -> AudioStreamWAV:
 			filtered = lerpf(filtered, rng.randf_range(-1, 1), 0.22)
 			value = (sin(TAU * 150 * t) * 0.65 + filtered * 0.4) * exp(-u * 7)
 			envelope = minf(t * 500, 1.0)
+		elif kind in ["stone_slide", "shrine_open"]:
+			filtered = lerpf(filtered, rng.randf_range(-1, 1), 0.12)
+			value = filtered * 0.8 + sin(TAU * (75 if kind == "shrine_open" else 140) * t) * 0.2
+		elif kind == "compass_found":
+			value = (sin(TAU * 740 * t) + sin(TAU * 1110 * t) * 0.3) * 0.25
 		bytes.encode_s16(i*2, int(clampf(value * envelope,-1.0,1.0) * 19000))
 	var sound := AudioStreamWAV.new()
 	sound.format = AudioStreamWAV.FORMAT_16_BITS

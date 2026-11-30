@@ -32,6 +32,7 @@ const PLAYER_RADIUS: float = 7.0
 var gate_open: bool = false
 var idol_taken: bool = false
 
+var _floor_art: Node2D
 var _courtyard: Node2D
 var _skull: Node2D
 var _boulders: Array[StaticBody2D] = []
@@ -41,6 +42,9 @@ var _walls: Array[Rect2] = []   # in courtyard-local coordinates
 var _gate_rect: Rect2
 var _gate_body: StaticBody2D
 var _push_time: float = 0.0
+var _art_time := 0.0
+var _gate_reveal := 0.0
+const ART := "skull_rock/gameplay_atlas.png"
 
 
 func _setup_game() -> void:
@@ -53,6 +57,10 @@ func _setup_game() -> void:
 		_skull.draw.connect(_draw_skull)
 		_skull.queue_redraw()
 	_build_walls()
+	_floor_art = Node2D.new()
+	_floor_art.z_index = -1
+	_courtyard.add_child(_floor_art)
+	_floor_art.draw.connect(_draw_floor)
 	for cell in boulder_cells:
 		var boulder := StaticBody2D.new()
 		boulder.name = "Boulder%d" % (_boulders.size() + 1)
@@ -70,6 +78,8 @@ func _setup_game() -> void:
 
 
 func _game_process(delta: float) -> void:
+	_art_time += delta
+	if gate_open: _gate_reveal = 1.0 if GameWindow.preferences.reduced_motion else minf(1.0, _gate_reveal + delta / 0.35)
 	_courtyard.queue_redraw()
 	if player == null:
 		return
@@ -119,6 +129,7 @@ func _push(index: int, axis: Vector2i) -> void:
 		return
 	if _boulder_cells.has(target):
 		return
+	MinigameArt.cue(self, "stone_slide")
 	_boulder_cells[index] = target
 	_moving[index] = true
 	var tween := create_tween()
@@ -136,6 +147,7 @@ func _check_plates() -> void:
 		if not _boulder_cells.has(plate):
 			return
 	gate_open = true
+	MinigameArt.cue(self, "shrine_open")
 	if is_instance_valid(_gate_body):
 		_gate_body.queue_free()
 	refresh_hud()
@@ -143,6 +155,7 @@ func _check_plates() -> void:
 
 
 func _reset_boulders() -> void:
+	MinigameArt.cue(self, "stone_slide")
 	_boulder_cells = boulder_cells.duplicate()
 	_place_boulders()
 	add_time(-reset_penalty_seconds)
@@ -158,6 +171,7 @@ func _place_boulders() -> void:
 
 func _take_idol() -> void:
 	idol_taken = true
+	MinigameArt.cue(self, "honey_take")
 	refresh_hud()
 	give_treasure("You grabbed the golden idol!")
 
@@ -242,44 +256,37 @@ func _get_incomplete_message() -> String:
 	return "The idol is still in the shrine!"
 
 
+func _draw_floor() -> void:
+	var o := _grid_origin()
+	MinigameArt.draw_tiled_cell(_floor_art, ART, 0, Rect2(o, Vector2(columns, rows) * cell_size), Vector2.ONE * cell_size)
+	var room := Rect2(o.x + (gate_column - 1) * cell_size, o.y - WALL_THICKNESS - cell_size * 2.0, cell_size * 3.0, cell_size * 2.0 + WALL_THICKNESS)
+	MinigameArt.draw_tiled_cell(_floor_art, ART, 0, room, Vector2.ONE * cell_size, Color(0.85, 0.85, 0.85))
+	for rect in _walls:
+		MinigameArt.draw_tiled_cell(_floor_art, ART, 7, rect)
+
+
 func _draw_courtyard() -> void:
 	var o := _grid_origin()
-	var floor_color := Color8(150, 146, 136)
-	_courtyard.draw_rect(Rect2(o, Vector2(columns, rows) * cell_size), floor_color)
-	var room := Rect2(o.x + (gate_column - 1) * cell_size, o.y - WALL_THICKNESS - cell_size * 2.0, cell_size * 3.0, cell_size * 2.0 + WALL_THICKNESS)
-	_courtyard.draw_rect(room, floor_color.darkened(0.15))
-	for c in columns:
-		for r in rows:
-			var cell := Rect2(o + Vector2(c, r) * cell_size, Vector2.ONE * cell_size)
-			_courtyard.draw_rect(cell, Color(0, 0, 0, 0.12), false, 1.0)
 	for plate in plate_cells:
-		var rect := Rect2(o + Vector2(plate) * cell_size, Vector2.ONE * cell_size).grow(-8.0)
-		var pressed := _boulder_cells.has(plate)
-		_courtyard.draw_rect(rect, Color8(120, 200, 120) if pressed else Color8(200, 170, 70))
-		_courtyard.draw_rect(rect, Color(0, 0, 0, 0.4), false, 2.0)
-	for rect in _walls:
-		_courtyard.draw_rect(rect, Color8(92, 88, 84))
-	if not gate_open:
-		_courtyard.draw_rect(_gate_rect, Color8(110, 70, 40))
-		for i in 4:
-			var x := _gate_rect.position.x + 6.0 + i * 12.0
-			_courtyard.draw_line(Vector2(x, _gate_rect.position.y), Vector2(x, _gate_rect.end.y), Color8(60, 40, 25), 2.0)
-	if not idol_taken:
-		var idol := _courtyard.to_local(_idol_position())
-		_courtyard.draw_rect(Rect2(idol + Vector2(-8, -4), Vector2(16, 18)), Color8(240, 200, 50))
-		_courtyard.draw_circle(idol + Vector2(0, -10), 8.0, Color8(250, 215, 70))
+		var rect := Rect2(o + Vector2(plate) * cell_size, Vector2.ONE * cell_size).grow(-1.0)
+		MinigameArt.draw_cell(_courtyard, ART, 3 if _boulder_cells.has(plate) else 2, rect)
+		if _boulder_cells.has(plate):
+			_courtyard.draw_rect(rect, Color(0.69, 0.78, 0.42), false, 2.0)
+	if _gate_reveal < 1.0:
+		var gate := _gate_rect
+		gate.size.y *= 1.0 - _gate_reveal
+		MinigameArt.draw_tiled_cell(_courtyard, ART, 7, gate, Vector2(24, 24), Color(0.8, 0.74, 0.58, 1.0 - _gate_reveal))
+	var idol := _courtyard.to_local(_idol_position())
+	MinigameArt.draw_cell(_courtyard, ART, 6 if idol_taken else 5, Rect2(idol - Vector2(27, 38), Vector2(54, 54)))
+	if gate_open and not idol_taken:
+		var alpha := 0.7 if GameWindow.preferences.reduced_motion else 0.6 + 0.3 * sin(_art_time * 3)
+		_courtyard.draw_rect(Rect2(idol + Vector2(6, -26), Vector2(3, 3)), Color(1, 0.95, 0.65, alpha))
 
 
 func _draw_boulder(boulder: StaticBody2D) -> void:
-	var half := (cell_size - 6.0) / 2.0
-	boulder.draw_circle(Vector2(0, 3), half, Color(0, 0, 0, 0.25))
-	boulder.draw_circle(Vector2.ZERO, half, Color8(124, 96, 72))
-	boulder.draw_circle(Vector2(-6, -6), half * 0.45, Color8(156, 124, 96))
+	var size := (cell_size - 4.0) / 0.73 # Opaque sprite footprint matches the existing collider.
+	MinigameArt.draw_cell(boulder, ART, 1, Rect2(-size / 2, -size / 2, size, size))
 
 
 func _draw_skull() -> void:
-	_skull.draw_rect(Rect2(-20, -6, 40, 14), Color8(100, 96, 90))
-	_skull.draw_circle(Vector2(0, -18), 16.0, Color8(230, 226, 210))
-	_skull.draw_circle(Vector2(-6, -20), 4.5, Color8(30, 30, 30))
-	_skull.draw_circle(Vector2(6, -20), 4.5, Color8(30, 30, 30))
-	_skull.draw_rect(Rect2(-6, -8, 12, 5), Color8(230, 226, 210))
+	MinigameArt.draw_cell(_skull, ART, 4, Rect2(-27, -42, 54, 54))

@@ -1,6 +1,7 @@
 # Island artwork and test shortcuts
 
-Latest art batch: [Timber Isle and Coconut Squall](minigame-art-batch-four.md).
+Latest art batch: [Skull Rock Ruins and Overgrown Isle](minigame-art-batch-five.md).
+Previous batch: [Timber Isle and Coconut Squall](minigame-art-batch-four.md).
 Previous batch: [Seagull Roost, Quicksand Flats and Slippery Rocks](minigame-art-batch-three.md).
 Previous batch: [Turtle Beach and Firefly Hollow](minigame-art-batch-two.md).
 Previous batch: [Bee Hive Hill and Mosquito Marsh](minigame-art-batch-one.md).
@@ -20,7 +21,7 @@ No new dependencies were added and no source images were altered.
 2. Start a solo voyage, or host a co-op voyage.
 3. Enable **Settings > Comfort > Show developer tools (host / solo)**.
 4. Click **Dev tools**, scroll to **Play minigame | art status**, and click the
-   minigame's name. `[new art]` identifies these thirteen art passes; `[review art]` identifies
+   minigame's name. `[new art]` identifies these fifteen art passes; `[review art]` identifies
    the other games. Names describe the game, rather than the generated island number.
 5. Read the instructions and click **I'm Ready!** to begin; **X** cancels.
 6. Click **Leave** to return. The shortcut can replay a completed totem immediately.
@@ -56,7 +57,10 @@ dock, and enable **Developer Tools Enabled** in the **Inspector**.
 | Timber Isle | Current tree/stump art, animated wood chips, reduced-motion-aware shaking and chop/miss/felling sounds. |
 | Coconut Squall | Whole/split coconuts, animated impact dust/husk puffs and capped impact sounds. |
 
-The thirteen games retain their gameplay sprites when entered through a voyage totem. All games now use the generated habitat clearing, with no painted island backdrop. Decorative vegetation remains painted scenery, as in the previous
+| Skull Rock Ruins | Mossy floor/walls, boulders, marked plates, reset stone, idol states, gate reveal and stone/treasure sounds. |
+| Overgrown Isle | Leafy maze walls, dirt paths, entry mat, animated compass/icon, pickup sparkle and chime. |
+
+The fifteen games retain their gameplay sprites when entered through a voyage totem. All games now use the generated habitat clearing, with no painted island backdrop. Decorative vegetation remains painted scenery, as in the previous
 minigames; coastlines and enclosed tide pools provide the terrain collision.
 Unused variants, decorative sprites and preview images remain available in the
 packs for later use; not every file is a separate live object.
@@ -68,16 +72,14 @@ caches textures and samples animation strips without generating new frame textur
 
 ## Remaining artwork checklist
 
-These 6 games still have gameplay props or effects worth an art pass. All now benefit from generated habitat terrain; bespoke whole-island paintings are not needed. Existing coconut
+These 4 games still have gameplay props or effects worth an art pass. All now benefit from generated habitat terrain; bespoke whole-island paintings are not needed. Existing coconut
 sprites and Coconut Island's older artwork can be reused, so those are upgrades,
 not requests to redraw everything.
 
 | Island | Artwork still needed or worth updating |
 |---|---|
 | Coconut Island | Existing coconut pickups work; optional pickup sparkle. Decorative grove/dock removed from voyage minigames. |
-| Skull Rock Ruins | Ruins terrain; movable boulders, pressure plates, reset stone, shrine and idol states. |
 | Smuggler's Den | Hideout terrain; guards with walking/alert states, crates, treasure and detection feedback. |
-| Overgrown Isle | Jungle maze walls/paths, compass, entrance/exit markers and darkness treatment. |
 | Powder Keg Point | Powder-store terrain; idle/burning/exploded barrels, fuses and explosion effects. |
 | Cannon Cove | Cannon emplacement, aim/fire/recoil states, drifting rafts and hit/sinking effects. |
 
@@ -92,7 +94,7 @@ art if those encounters are included in the next art pass; they are not minigame
 - `tests/minigame_art.gd`: launches all 19 through the dev menu, checks clearings,
   treasure markers, crab/fruit positions and return state.
 - Run the art suite with `-- --capture` using the Compatibility renderer to save
-  thirteen in-game screenshots under `output/art-*.png`.
+  fifteen in-game screenshots under `output/art-*.png`.
 
 The follow-up successfully ran the host/guest minigame regression and real-browser
 WebRTC/fallback tests; see [current validation](island-polish.md).

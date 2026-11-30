@@ -2,7 +2,7 @@ class_name MinigameArt
 extends RefCounted
 ## Shared pixel-art drawing; strips are sampled without creating per-frame textures.
 const ROOT := "res://assets/minigames/"
-const GAMES := ["treasure_island", "crab_cove", "tiki_totems", "parrot_point", "bee_hive_hill", "mosquito_marsh", "turtle_beach", "firefly_hollow", "seagull_roost", "quicksand_flats", "slippery_rocks", "timber_isle", "coconut_squall"]
+const GAMES := ["treasure_island", "crab_cove", "tiki_totems", "parrot_point", "bee_hive_hill", "mosquito_marsh", "turtle_beach", "firefly_hollow", "seagull_roost", "quicksand_flats", "slippery_rocks", "timber_isle", "coconut_squall", "skull_rock", "overgrown_isle"]
 static var textures: Dictionary = {}
 static func has_art(scene: String) -> bool:
 	return scene.get_file().get_basename() in GAMES
@@ -48,3 +48,16 @@ static func cue(parent: Node, kind: String) -> void:
 	parent.add_child(voice)
 	voice.finished.connect(voice.queue_free)
 	voice.play()
+
+# Tile only within the existing collision rectangles; crop the final partial tile.
+static func draw_tiled_cell(node: CanvasItem, path: String, index: int, rect: Rect2, tile_size := Vector2(32, 32), tint := Color.WHITE) -> void:
+	var art := texture(path)
+	var cell := art.get_size() / Vector2(4, 2)
+	var inset := cell * 0.04 # Sample inside the painted tile, excluding atlas padding.
+	var origin := Vector2(index % 4, index / 4) * cell + inset
+	cell -= inset * 2.0
+	for y in ceili(rect.size.y / tile_size.y):
+		for x in ceili(rect.size.x / tile_size.x):
+			var offset := Vector2(x, y) * tile_size
+			var part := (rect.size - offset).min(tile_size)
+			node.draw_texture_rect_region(art, Rect2(rect.position + offset, part), Rect2(origin, cell * part / tile_size), tint)

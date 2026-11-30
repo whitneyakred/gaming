@@ -41,6 +41,7 @@ const DARKNESS_SIZE: float = 3000.0
 
 var compass_found: bool = false
 
+var _floor_art: Node2D
 var _maze: Node2D
 var _walls: Array[Rect2] = []        # maze-local
 var _compass_cell: Vector2i
@@ -48,6 +49,8 @@ var _darkness: Node2D
 var _darkness_material: ShaderMaterial
 var _strength: float = 0.0
 var _time: float = 0.0
+var _pickup_left := 0.0
+const ART := "overgrown_isle/gameplay_atlas.png"
 
 
 func _setup_game() -> void:
@@ -56,11 +59,16 @@ func _setup_game() -> void:
 	_maze.z_index = -5
 	_maze.draw.connect(_draw_maze)
 	_generate()
+	_floor_art = Node2D.new()
+	_floor_art.z_index = -1
+	_maze.add_child(_floor_art)
+	_floor_art.draw.connect(_draw_floor)
 	_build_darkness()
 
 
 func _game_process(delta: float) -> void:
 	_time += delta
+	_pickup_left = maxf(0.0, _pickup_left - delta)
 	if player == null:
 		return
 	if not compass_found and player.global_position.distance_to(_cell_center(_compass_cell)) < 22.0:
@@ -74,6 +82,8 @@ func _game_process(delta: float) -> void:
 
 func _take_compass() -> void:
 	compass_found = true
+	_pickup_left = 0.45
+	MinigameArt.cue(self, "compass_found")
 	give_item(reward_item_id, 1)
 	refresh_hud()
 	show_message("You found the lost compass! Now find your way out.", 2.0)
@@ -209,16 +219,20 @@ func _get_incomplete_message() -> String:
 	return "The compass is still somewhere in the jungle!"
 
 
-func _draw_maze() -> void:
+func _draw_floor() -> void:
 	var o := _origin()
-	_maze.draw_rect(Rect2(o, Vector2(columns, rows) * cell_size), Color8(74, 104, 52))
-	for rect in _walls:
-		_maze.draw_rect(rect, Color8(32, 70, 30))
-		_maze.draw_rect(rect.grow(-3.0), Color8(44, 92, 40))
+	MinigameArt.draw_tiled_cell(_floor_art, ART, 0, Rect2(o, Vector2(columns, rows) * cell_size), Vector2.ONE * cell_size)
+	for i in _walls.size():
+		var rect := _walls[i]
+		# Wall art follows the exact existing maze obstacles, never adds new foliage.
+		MinigameArt.draw_tiled_cell(_floor_art, ART, 1 + i % 2, rect, Vector2(24, 24))
+
+
+func _draw_maze() -> void:
+	var entrance := _maze.to_local(_cell_center(Vector2i(floori(columns / 2.0), rows - 1))) + Vector2(0, cell_size * 0.5)
+	MinigameArt.draw_cell(_maze, ART, 3, Rect2(entrance - Vector2(25, 18), Vector2(50, 36)))
+	var at := _maze.to_local(_cell_center(_compass_cell))
 	if not compass_found:
-		var at := _maze.to_local(_cell_center(_compass_cell))
-		var glint := 0.6 + 0.4 * sin(_time * 5.0)
-		_maze.draw_circle(at, 10.0, Color8(190, 150, 70))
-		_maze.draw_circle(at, 7.0, Color8(235, 225, 190))
-		_maze.draw_line(at + Vector2(0, -6), at + Vector2(0, 2), Color(0.8, 0.1, 0.1), 2.0)
-		_maze.draw_circle(at + Vector2(5, -6), 2.0, Color(1, 1, 1, glint))
+		MinigameArt.draw_cell(_maze, ART, 4 + MinigameArt.animation_frame(_time, 3, 3.0), Rect2(at - Vector2(17, 17), Vector2(34, 34)))
+	elif _pickup_left > 0:
+		MinigameArt.draw_cell(_maze, ART, 7, Rect2(at - Vector2(22, 22), Vector2(44, 44)), Color(1, 1, 1, _pickup_left / 0.45))
