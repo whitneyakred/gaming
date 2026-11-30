@@ -49,12 +49,12 @@ func _setup_game() -> void:
 		treasure_position = (spots.pick_random() as Node2D).global_position
 	if hud:
 		_heat_icon = TextureRect.new()
-		_heat_icon.position = Vector2(16,100)
-		_heat_icon.size = Vector2(28,44)
+		_heat_icon.custom_minimum_size = Vector2(28,44)
+		_heat_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_heat_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_heat_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_heat_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hud.add_child(_heat_icon)
+		hud.objective_label.get_parent().add_child(_heat_icon)
 	_update_heat()
 
 

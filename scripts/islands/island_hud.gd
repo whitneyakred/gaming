@@ -25,25 +25,35 @@ var energy: ProgressBar
 var _inventory: PlayerInventory
 
 func _ready() -> void:
-	var panel := Panel.new()
+	var panel := PanelContainer.new()
+	panel.name = "ObjectivePanel"
 	panel.position = Vector2(12,12)
-	panel.size = Vector2(408,112)
+	panel.size.x = 408
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel",HarborTheme.box(Color("182d35eb"),Color("c9ab71"),2))
+	var style := HarborTheme.box(Color("182d35eb"),Color("c9ab71"),2)
+	style.set_content_margin_all(12)
+	panel.add_theme_stylebox_override("panel",style)
 	add_child(panel)
 	move_child(panel,0)
-	objective_label.position = Vector2(24,20)
-	objective_label.size = Vector2(384,34)
-	objective_label.clip_text = true
-	time_label.position = Vector2(24,61)
-	time_label.size = Vector2(384,30)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",8)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(column)
+	var objective_row := HBoxContainer.new()
+	objective_row.add_theme_constant_override("separation",8)
+	column.add_child(objective_row)
+	objective_label.reparent(objective_row)
+	objective_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	objective_label.custom_minimum_size = Vector2.ZERO
+	objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objective_label.clip_text = false
+	time_label.reparent(column)
 	energy = ProgressBar.new()
 	energy.show_percentage = false
-	energy.position = Vector2(24,100)
-	energy.size = Vector2(360,14)
+	energy.custom_minimum_size = Vector2(0,14)
 	energy.add_theme_stylebox_override("background",HarborTheme.box(Color("182d35"),Color("c9ab71"),2))
 	energy.add_theme_stylebox_override("fill",HarborTheme.box(Color("d7b777"),Color("d7b777"),0))
-	add_child(energy)
+	column.add_child(energy)
 	pirate_track.hide()
 	threat_label.hide()
 	objective_label.add_theme_font_size_override("font_size",24)

@@ -2,6 +2,7 @@ class_name HarborButton
 extends Button
 @export var title_plank: bool = false
 @export var compact_icon: bool = false
+@export var positive: bool = false
 var _tween: Tween
 var action: Callable
 var _hover_stamp := -1000
@@ -13,6 +14,7 @@ func _ready() -> void:
 	if compact_icon: custom_minimum_size = Vector2(44, 44)
 	add_theme_font_override("font", HarborTheme.UI_FONT)
 	add_theme_font_size_override("font_size", 20 if title_plank else 22)
+	var accent := Color("347449") if positive else HarborTheme.CORAL
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		if title_plank:
 			var style := StyleBoxTexture.new()
@@ -26,8 +28,11 @@ func _ready() -> void:
 		else:
 			var fill := Color("fff0d9") if state == "normal" else Color("f3c6b7")
 			if state == "pressed": fill = Color("dda49d")
+			if positive:
+				fill = Color("e1eed5") if state == "normal" else Color("c5dfb7")
+				if state == "pressed": fill = Color("a8cb98")
 			if state == "disabled": fill = Color("c6b5a5")
-			var style := HarborTheme.box(Color(0,0,0,0) if state == "focus" else fill, HarborTheme.CORAL if state in ["focus", "hover"] else Color("876474"), 2)
+			var style := HarborTheme.box(Color(0,0,0,0) if state == "focus" else fill, accent if positive or state in ["focus", "hover"] else Color("876474"), 2)
 			style.content_margin_left = 10 if compact_icon else 16
 			style.content_margin_right = 10 if compact_icon else 16
 			style.content_margin_top = 5
@@ -38,9 +43,9 @@ func _ready() -> void:
 				style.shadow_offset = Vector2(0, 3)
 			add_theme_stylebox_override(state, style)
 	for state in ["font_color", "font_pressed_color"]:
-		add_theme_color_override(state, HarborTheme.INK)
+		add_theme_color_override(state, Color("245b36") if positive else HarborTheme.INK)
 	for state in ["font_hover_color", "font_focus_color"]:
-		add_theme_color_override(state, HarborTheme.CORAL)
+		add_theme_color_override(state, accent)
 	add_theme_color_override("font_disabled_color", HarborTheme.MUTED)
 	mouse_entered.connect(_hover)
 	focus_entered.connect(_hover)

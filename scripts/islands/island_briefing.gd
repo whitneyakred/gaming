@@ -46,6 +46,7 @@ func _ready() -> void:
 	ready_button = HarborTheme.button("I'm Ready!",func() -> void:
 		ready_button.disabled = true
 		game.start_game.call_deferred())
+	ready_button.positive = true
 	column.add_child(ready_button)
 	panel.minimum_size_changed.connect(layout.call_deferred)
 	root.resized.connect(layout)
