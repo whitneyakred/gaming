@@ -1,5 +1,38 @@
 # Networking playtest release and rollback
 
+## November 29 visual and water-entry refinements (protocol 25)
+
+- Gameplay source: `c20e022` on `systems-revamp`, pushed to GitHub.
+- Pages: https://e9339029.holy-ship.pages.dev
+- Harbor version: `98c44f34-5f27-4542-a571-871f0aa29ae0`.
+- Previous rollback pair: Pages https://504b9423.holy-ship.pages.dev and Harbor
+  `1a6a56f6-d478-4ea1-934b-bd69b21072cf`.
+- Public game: https://holy-ship.pages.dev/play/
+
+Halves the sail, keeps a skinny furled canvas, replaces vegetation rows with
+natural patches, adds a dedicated berry icon, and plays visible/audible splashes
+at shore entry and plank impact. Dev tools default off and are enabled only
+through Settings > Comfort (subject to the Inspector master switch). Guest fish
+clock synchronization now accounts for local world reconstruction delay.
+See [details and art provenance](visual-refinements.md).
+
+Godot Web/Windows exports and Harbor type/deploy checks passed. The live canonical
+PCK matched the export exactly, including HEAD behavior (SHA256
+`ff8eb8f1165d561a038dff0a1f00e7ccc422c5310962e6eb59967476551d39c4`).
+The live health endpoint reports protocol 25; message formats and saves are unchanged.
+
+Validation: 76 native three-player checks after the reconnect fix, 64 menu checks,
+496 journey/dev-tool checks, 38 nautical checks, 3,410 foliage/berry checks,
+43,690 habitat checks, all 19 minigames (303 integration checks), swimming/splash
+checks and network smoothing. Rendered screenshots confirmed natural spacing,
+both sail states and a hidden dev tab in a fresh live browser.
+
+Two fresh Chrome clients passed live host/join, movement, diagnostic download and
+host departure without runtime errors. The final guest sample was 34 FPS with
+both browsers running locally, RTT 39 ms, zero correction distance/drift resets,
+and 0.2 ms prediction replay. These measurements are not guarantees on other
+hardware or connections. Refresh existing game tabs to load the refinements.
+
 ## November 29 island art, berry trails and ready screens (protocol 25)
 
 - Gameplay source: `b43ada6` on `systems-revamp`, merged and pushed.

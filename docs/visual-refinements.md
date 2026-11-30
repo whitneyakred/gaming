@@ -36,9 +36,10 @@ leave fish behind the host timeline while the clock slowly caught up.
 
 ## Validation
 
-Godot Compatibility parser/startup; 38 nautical station checks; shoreline/plank
+Godot Compatibility parser/startup; 64 menu/settings checks; 38 nautical station checks; shoreline/plank
 splash and sound checks; 496 journey/dev-setting checks; 303 minigame checks;
-43,690 habitat checks and berry/foliage regressions. Updated two stale journey
+43,690 habitat checks, 3,410 berry/foliage checks and 76 native multiplayer checks
+after the reconnect clock correction. Live two-browser verification passed. Updated two stale journey
 assertions to use the generated Paradise position and the existing recoverable
 key-drop expiry rules; quest gameplay was not changed.
 
