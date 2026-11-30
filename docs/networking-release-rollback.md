@@ -1,5 +1,24 @@
 # Networking playtest release and rollback
 
+## November 29 roost, sand and rock art plus audio (protocol 25)
+
+- Source: `e9d060d` (art), `5315f15` (audio), pushed on `systems-revamp`.
+- Pages: https://2c785620.holy-ship.pages.dev
+- Harbor: `70b7f131-4acf-464f-adbb-cae66d07a41a`.
+- Rollback pair: Pages https://6f214ee6.holy-ship.pages.dev and Harbor
+  `bfaeb310-b19f-4549-85f0-307d0c79e490`.
+
+Seagull Roost, Quicksand Flats and Slippery Rocks now have pixel-art gameplay
+sprites and effects. Shore entry audio drops 9 dB while plank impact stays louder.
+Crafting sounds play after authoritative success for the crafting player only.
+See [asset paths, prompts and implementation notes](minigame-art-batch-three.md).
+
+All 19 minigames passed; rendered integration passed 318 checks. Crafting and
+swimming regressions passed, including failed crafts and local/remote feedback
+filtering. Web/Windows builds and Harbor validation passed. Live PCK matched the
+export, and two Chrome clients passed host/join, movement, runtime-error and
+host-disconnect checks. No protocol/save changes.
+
 ## November 29 turtle and firefly art batch (protocol 25)
 
 - Source: `c2d85fd` on `systems-revamp`, pushed to GitHub.

@@ -32,6 +32,7 @@ voice per inventory service bounds allocations; no new RPCs or dependencies.
 
 ## Validation
 
+- All 19 minigames passed the gameplay regression.
 - Rendered art integration: 318 checks, zero failures.
 - Crafting/durability suite covers successful and failed crafts plus local/remote
   feedback audio filtering.
