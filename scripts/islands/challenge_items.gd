@@ -14,11 +14,11 @@ static func definition(id: StringName) -> ItemData:
 	if id == &"crab_meat": item.icon = MinigameArt.texture("crab_cove_island/2_crabs/icon_crab_meat_16x16.png")
 	elif id in [&"mango", &"banana", &"papaya", &"fresh_water"]:
 		item.icon = MinigameArt.texture("parrot_point_island/4_ui_and_icons/icon_%s_16x16.png" % id)
-	elif id == &"honey":
+	elif id in [&"honey", &"glow_jar"]:
 		var icon := AtlasTexture.new()
-		icon.atlas = MinigameArt.texture("bee_hive_hill/gameplay_atlas.png")
+		icon.atlas = MinigameArt.texture("bee_hive_hill/gameplay_atlas.png" if id == &"honey" else "firefly_hollow/gameplay_atlas.png")
 		var cell := icon.atlas.get_size()/Vector2(4,2)
-		icon.region = Rect2(Vector2(cell.x*2,0),cell)
+		icon.region = Rect2(Vector2(cell.x*2,0) if id == &"honey" else Vector2(cell.x,cell.y),cell)
 		item.icon = icon
 	elif id == &"gold_coin": item.icon = MinigameArt.texture("treasure_island/3_gameplay/coin.png")
 	definitions[id] = item

@@ -52,6 +52,10 @@ var _bodies: Node2D    # drawn under the darkness: only seen in your light
 var _glows: Node2D     # drawn over the darkness: seen from anywhere
 var _darkness: Node2D
 var _time: float = 0.0
+var _swish_sound_wait: float = 0.0
+var _capture_left: float = 0.0
+var _capture_position := Vector2.ZERO
+const ART := "firefly_hollow/gameplay_atlas.png"
 
 
 func _setup_game() -> void:
@@ -83,6 +87,8 @@ func _meadow_rect() -> Rect2:
 
 func _game_process(delta: float) -> void:
 	_time += delta
+	_swish_sound_wait = maxf(0.0, _swish_sound_wait - delta)
+	_capture_left = maxf(0.0, _capture_left - delta)
 	var area := _meadow_rect()
 	for fly in fireflies:
 		var pos: Vector2 = fly["pos"]
@@ -116,6 +122,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Swings the net at the nearest firefly. Returns true if one was caught.
 func swing_net() -> bool:
+	if _swish_sound_wait <= 0.0:
+		MinigameArt.cue(self, "net_swish")
+		_swish_sound_wait = 0.25
 	var lit_fly := _nearest_firefly(true)
 	if lit_fly >= 0:
 		_catch(lit_fly)
@@ -133,6 +142,9 @@ func swing_net() -> bool:
 
 
 func _catch(index: int) -> void:
+	_capture_position = fireflies[index]["pos"]
+	_capture_left = 0.4
+	MinigameArt.cue(self, "firefly_catch")
 	fireflies.remove_at(index)
 	caught_count += 1
 	refresh_hud()
@@ -199,25 +211,30 @@ func _get_incomplete_message() -> String:
 
 func _draw_bodies() -> void:
 	for fly in fireflies:
+		if fly["lit"]: continue
 		var pos: Vector2 = fly["pos"]
-		var wing := 0.6 + 0.4 * sin(_time * 30.0 + pos.x)
-		_bodies.draw_circle(pos + Vector2(-3, -2), 2.5 * wing, Color(0.85, 0.9, 1.0, 0.6))
-		_bodies.draw_circle(pos + Vector2(3, -2), 2.5 * wing, Color(0.85, 0.9, 1.0, 0.6))
-		_bodies.draw_circle(pos, 2.5, Color8(40, 34, 30))
+		MinigameArt.draw_cell(_bodies, ART, MinigameArt.animation_frame(_time + pos.x, 2, 12.0),
+				Rect2(pos - Vector2(9, 9), Vector2(18, 18)))
+	if player and not jar_filled:
+		MinigameArt.draw_cell(_bodies, ART, 4,
+				Rect2(player.global_position + Vector2(6, -18), Vector2(20, 20)))
 
 
 func _draw_glows() -> void:
 	for fly in fireflies:
-		if not fly["lit"]:
-			continue
+		if not fly["lit"]: continue
 		var pos: Vector2 = fly["pos"]
 		var timer: float = fly["timer"]
-		# Fade in and out at the ends of a blink.
+		# Preserve the catchable blink window; only wingbeats are decorative motion.
 		var fade := clampf(minf(timer, lit_seconds - timer) / 0.25, 0.25, 1.0)
-		_glows.draw_circle(pos, 16.0, Color(0.85, 1.0, 0.35, 0.18 * fade))
-		_glows.draw_circle(pos, 8.0, Color(0.9, 1.0, 0.45, 0.45 * fade))
-		_glows.draw_circle(pos + Vector2(0, 2), 3.0, Color(1.0, 1.0, 0.7, fade))
+		_glows.draw_circle(pos, 14.0, Color(0.85, 1.0, 0.35, 0.18 * fade))
+		_glows.draw_circle(pos, 7.0, Color(0.9, 1.0, 0.45, 0.35 * fade))
+		MinigameArt.draw_cell(_glows, ART, 2 + MinigameArt.animation_frame(_time + pos.x, 2, 12.0),
+				Rect2(pos - Vector2(9, 9), Vector2(18, 18)), Color(1, 1, 1, fade))
+	if _capture_left > 0.0:
+		var frame := 6 if GameWindow.preferences.reduced_motion or _capture_left > 0.2 else 7
+		MinigameArt.draw_cell(_glows, ART, frame,
+				Rect2(_capture_position - Vector2(16, 16), Vector2(32, 32)), Color(1, 1, 1, _capture_left / 0.4))
 	if jar_filled and player:
-		var at := player.global_position + Vector2(14, -10)
-		_glows.draw_circle(at, 10.0, Color(0.85, 1.0, 0.35, 0.35))
-		_glows.draw_rect(Rect2(at + Vector2(-5, -6), Vector2(10, 12)), Color(0.9, 1.0, 0.5, 0.8))
+		MinigameArt.draw_cell(_glows, ART, 5,
+				Rect2(player.global_position + Vector2(6, -18), Vector2(20, 20)))

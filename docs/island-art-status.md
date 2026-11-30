@@ -1,6 +1,7 @@
 # Island artwork and test shortcuts
 
-Latest art batch: [Bee Hive Hill and Mosquito Marsh](minigame-art-batch-one.md).
+Latest art batch: [Turtle Beach and Firefly Hollow](minigame-art-batch-two.md).
+Previous batch: [Bee Hive Hill and Mosquito Marsh](minigame-art-batch-one.md).
 
 Latest follow-up: [berry trails and minigame briefing](island-polish.md).
 
@@ -17,7 +18,7 @@ No new dependencies were added and no source images were altered.
 2. Start a solo voyage, or host a co-op voyage.
 3. Enable **Settings > Comfort > Show developer tools (host / solo)**.
 4. Click **Dev tools**, scroll to **Play minigame | art status**, and click the
-   minigame's name. `[new art]` identifies these six packs; `[review art]` identifies
+   minigame's name. `[new art]` identifies these eight packs; `[review art]` identifies
    the other games. Names describe the game, rather than the generated island number.
 5. Read the instructions and click **I'm Ready!** to begin; **X** cancels.
 6. Click **Leave** to return. The shortcut can replay a completed totem immediately.
@@ -43,7 +44,10 @@ dock, and enable **Developer Tools Enabled** in the **Inspector**.
 | Bee Hive Hill | Full/robbed hive atlas, honey jar counter icon, animated idle/chasing bees, hiding-tree cue and collection/sting sounds. |
 | Mosquito Marsh | Unlit/lit torch atlas, animated flames, smoke puffs, mosquito wingbeats and ignition/bite sounds. |
 
-The six games retain their gameplay sprites when entered through a voyage totem. All games now use the generated habitat clearing, with no painted island backdrop. Decorative vegetation remains painted scenery, as in the previous
+| Turtle Beach | Full/hatched nests, animated hatchlings and sea targets, reused coral crab animations, hatch/rescue/scare sounds. |
+| Firefly Hollow | Lit/unlit wingbeats, empty/full collection jar and icon, capture sparkles, swish/catch sounds; original darkness rules retained. |
+
+The eight games retain their gameplay sprites when entered through a voyage totem. All games now use the generated habitat clearing, with no painted island backdrop. Decorative vegetation remains painted scenery, as in the previous
 minigames; coastlines and enclosed tide pools provide the terrain collision.
 Unused variants, decorative sprites and preview images remain available in the
 packs for later use; not every file is a separate live object.
@@ -55,7 +59,7 @@ caches textures and samples animation strips without generating new frame textur
 
 ## Remaining artwork checklist
 
-These 13 games still have gameplay props or effects worth an art pass. All now benefit from generated habitat terrain; bespoke whole-island paintings are not needed. Existing coconut
+These 11 games still have gameplay props or effects worth an art pass. All now benefit from generated habitat terrain; bespoke whole-island paintings are not needed. Existing coconut
 sprites and Coconut Island's older artwork can be reused, so those are upgrades,
 not requests to redraw everything.
 
@@ -69,9 +73,7 @@ not requests to redraw everything.
 | Overgrown Isle | Jungle maze walls/paths, compass, entrance/exit markers and darkness treatment. |
 | Powder Keg Point | Powder-store terrain; idle/burning/exploded barrels, fuses and explosion effects. |
 | Seagull Roost | Roost terrain; flying/shooed gulls, drying rack and fish depletion states. |
-| Turtle Beach | Nest beach; nests, crawling hatchlings, sea exit and predator feedback. Crab sprites could be reused. |
 | Quicksand Flats | Sand grid; safe stones, sinking/revealed quicksand and chest. |
-| Firefly Hollow | Night grove; glowing/unlit/captured fireflies and capture effects. |
 | Cannon Cove | Cannon emplacement, aim/fire/recoil states, drifting rafts and hit/sinking effects. |
 | Slippery Rocks | Rock shelf/grid, slippery surfaces, boulders, start mat and treasure. |
 
@@ -83,10 +85,10 @@ art if those encounters are included in the next art pass; they are not minigame
 
 - `tests/island_minigames.gd`: all 19 games, 0 failures.
 - `tests/island_totems.gd`: reservation, private bag, entry/exit and rewards.
-- `tests/minigame_art.gd`: launches all 19 through the dev menu, checks new terrain,
-  treasure markers, crab/fruit positions and return state (94 checks).
+- `tests/minigame_art.gd`: launches all 19 through the dev menu, checks clearings,
+  treasure markers, crab/fruit positions and return state.
 - Run the art suite with `-- --capture` using the Compatibility renderer to save
-  six in-game screenshots under `output/art-*.png`.
+  eight in-game screenshots under `output/art-*.png`.
 
 The follow-up successfully ran the host/guest minigame regression and real-browser
 WebRTC/fallback tests; see [current validation](island-polish.md).

@@ -50,6 +50,15 @@ static func make(kind: String) -> AudioStreamWAV:
 		elif kind == "insect_sting":
 			phase += TAU*lerpf(340,150,u)/sample_rate
 			value = (sin(phase)+sin(phase*3)*0.25)*0.3
+		elif kind == "net_swish":
+			filtered = lerpf(filtered, rng.randf_range(-1, 1), 0.2)
+			value = filtered * 0.6
+		elif kind == "egg_hatch":
+			value = (rng.randf_range(-1, 1) * 0.25 + sin(TAU * 840 * t) * 0.12) * exp(-u * 12.0)
+			envelope = minf(t * 500, 1.0)
+		elif kind in ["firefly_catch", "turtle_safe"]:
+			var note := 880.0 if kind == "firefly_catch" else 660.0
+			value = (sin(TAU * note * t) + sin(TAU * note * 1.5 * t) * 0.35) * 0.25
 		bytes.encode_s16(i*2, int(clampf(value * envelope,-1.0,1.0) * 19000))
 	var sound := AudioStreamWAV.new()
 	sound.format = AudioStreamWAV.FORMAT_16_BITS

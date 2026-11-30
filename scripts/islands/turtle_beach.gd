@@ -46,6 +46,8 @@ var _layer: Node2D
 var _next_hatch: float = 0.8
 var _next_crab: float = 3.0
 var _time: float = 0.0
+var _scare_sound_wait: float = 0.0
+const ART := "turtle_beach/gameplay_atlas.png"
 
 
 func _setup_game() -> void:
@@ -74,6 +76,7 @@ func _marker_positions(path: NodePath) -> Array[Vector2]:
 
 func _game_process(delta: float) -> void:
 	_time += delta
+	_scare_sound_wait = maxf(0.0, _scare_sound_wait - delta)
 	if hatched_count < total_hatchlings:
 		_next_hatch -= delta
 		if _next_hatch <= 0.0:
@@ -96,6 +99,7 @@ func hatch() -> int:
 	if hatched_count >= total_hatchlings:
 		return -1
 	hatched_count += 1
+	MinigameArt.cue(self, "egg_hatch")
 	var nest: Vector2 = _nests[randi() % _nests.size()]
 	var start := nest + Vector2(randf_range(-8, 8), randf_range(-6, 6))
 	var target: Vector2 = _sea[0]
@@ -157,6 +161,10 @@ func _move_crabs(delta: float) -> void:
 
 func scare(index: int) -> void:
 	var crab := crabs[index]
+	if crab["fleeing"]: return
+	if _scare_sound_wait <= 0.0:
+		MinigameArt.cue(self, "net_swish")
+		_scare_sound_wait = 0.25
 	var pos: Vector2 = crab["pos"]
 	var away := (pos - player.global_position).normalized()
 	if away == Vector2.ZERO:
@@ -186,6 +194,7 @@ func _snatch(turtle_index: int, crab: Dictionary) -> void:
 
 func _turtle_saved() -> void:
 	saved_count += 1
+	MinigameArt.cue(self, "turtle_safe")
 	refresh_hud()
 	if saved_count >= turtles_needed and not rewarded:
 		rewarded = true
@@ -222,37 +231,20 @@ func _get_incomplete_message() -> String:
 
 func _draw_beach() -> void:
 	for nest in _nests:
-		_layer.draw_circle(nest + Vector2(0, 2), 18.0, Color8(196, 170, 110))
-		_layer.draw_circle(nest, 14.0, Color8(214, 190, 132))
-		if hatched_count < total_hatchlings:
-			_layer.draw_circle(nest + Vector2(-4, -2), 4.0, Color8(245, 240, 225))
-			_layer.draw_circle(nest + Vector2(5, 1), 4.0, Color8(245, 240, 225))
+		MinigameArt.draw_cell(_layer, ART, 0 if hatched_count < total_hatchlings else 1,
+				Rect2(nest - Vector2(25, 20), Vector2(50, 40)))
 	for spot in _sea:
-		var foam := 0.5 + 0.3 * sin(_time * 3.0 + spot.x)
-		_layer.draw_arc(spot, 14.0, 0.0, TAU, 20, Color(1, 1, 1, foam), 2.0)
-		_layer.draw_arc(spot, 8.0, 0.0, TAU, 16, Color(0.6, 0.85, 1.0, foam), 2.0)
+		MinigameArt.draw_cell(_layer, ART, 2 + MinigameArt.animation_frame(_time + spot.x, 2, 2.0),
+				Rect2(spot - Vector2(20, 14), Vector2(40, 28)))
 	for turtle in turtles:
 		var pos: Vector2 = turtle["pos"]
 		var target: Vector2 = turtle["target"]
-		var facing := (target - pos).angle() + PI / 2.0
-		var flip := sin(float(turtle["wiggle"])) * 2.0
-		_layer.draw_set_transform(pos, facing)
-		for side in [-1.0, 1.0]:
-			_layer.draw_circle(Vector2(side * 6.0, -3.0 + flip * side), 2.5, Color8(60, 110, 70))
-			_layer.draw_circle(Vector2(side * 5.0, 4.0 - flip * side), 2.0, Color8(60, 110, 70))
-		_layer.draw_circle(Vector2(0, -7), 3.0, Color8(80, 130, 80))
-		_layer.draw_circle(Vector2.ZERO, 6.0, Color8(52, 96, 60))
-		_layer.draw_circle(Vector2.ZERO, 3.5, Color8(90, 140, 90))
+		_layer.draw_set_transform(pos, (target - pos).angle() + PI / 2.0)
+		MinigameArt.draw_cell(_layer, ART, 4 + MinigameArt.animation_frame(float(turtle["wiggle"]), 4, 0.8),
+				Rect2(-13, -13, 26, 26))
 		_layer.draw_set_transform(Vector2.ZERO)
 	for crab in crabs:
 		var pos: Vector2 = crab["pos"]
-		var red := Color8(200, 70, 45)
-		var leg := sin(_time * 18.0) * 2.0
-		for side in [-1.0, 1.0]:
-			for j in 3:
-				_layer.draw_line(pos + Vector2(side * 5.0, -2.0 + j * 3.0),
-						pos + Vector2(side * 11.0, -3.0 + j * 4.0 + (leg if j % 2 == 0 else -leg)), red.darkened(0.3), 2.0)
-			_layer.draw_circle(pos + Vector2(side * 8.0, -8.0), 3.0, red)
-		_layer.draw_circle(pos, 7.0, red)
-		_layer.draw_circle(pos + Vector2(-2.5, -4), 1.4, Color.BLACK)
-		_layer.draw_circle(pos + Vector2(2.5, -4), 1.4, Color.BLACK)
+		var state := "panic" if crab["fleeing"] else "scuttle"
+		MinigameArt.draw(_layer, "crab_cove_island/2_crabs/crab_coral_%s_4f_26x22.png" % state,
+				pos - Vector2(13, 11), 1.0, 4, MinigameArt.animation_frame(_time, 4, 10.0))
