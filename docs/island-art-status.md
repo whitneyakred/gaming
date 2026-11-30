@@ -13,10 +13,12 @@ No new dependencies were added and no source images were altered.
 
 1. Click **Run Project** (F6 runs only the current scene; use F5 for the project).
 2. Start a solo voyage, or host a co-op voyage.
-3. Click **Dev tools**, scroll to **Play minigame | art status**, and click the
+3. Enable **Settings > Comfort > Show developer tools (host / solo)**.
+4. Click **Dev tools**, scroll to **Play minigame | art status**, and click the
    minigame's name. `[new art]` identifies these four packs; `[review art]` identifies
    the other games. Names describe the game, rather than the generated island number.
-4. Click **Leave** to return. The shortcut can replay a completed totem immediately.
+5. Read the instructions and click **I'm Ready!** to begin; **X** cancels.
+6. Click **Leave** to return. The shortcut can replay a completed totem immediately.
 
 The shortcuts use the normal totem reservation, isolated inventory, completion,
 reward and return paths. They are host/solo only, bring the crew aboard before

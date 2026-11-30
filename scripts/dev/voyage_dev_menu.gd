@@ -26,6 +26,7 @@ func _ready() -> void:
 	scroll.custom_minimum_size = Vector2(260, 440)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(scroll)
+	scroll.hide()
 	scroll.add_child(options)
 	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	toggle.pressed.connect(func() -> void: scroll.visible = not scroll.visible)
@@ -81,16 +82,20 @@ func _ready() -> void:
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.add_theme_font_size_override("font_size", 12)
 	options.add_child(status)
+	GameWindow.preferences_changed.connect(_process.bind(0.0))
 	_process(0)
 
+func tools_enabled() -> bool:
+	return ship.developer_tools_enabled and GameWindow.preferences.get("developer_tools",false)
+
 func available() -> bool:
-	return ship.developer_tools_enabled and (not NetworkSession.online or multiplayer.is_server()) and ship._state != Ship.State.ROWING and not IslandChallenges.local_active() and ship.player.health > 0 and not PauseMenu.is_paused() and not MapState.map_open
+	return tools_enabled() and (not NetworkSession.online or multiplayer.is_server()) and ship._state != Ship.State.ROWING and not IslandChallenges.local_active() and ship.player.health > 0 and not PauseMenu.is_paused() and not MapState.map_open
 
 func _process(_delta: float) -> void:
-	if not ship.developer_tools_enabled:
+	if not tools_enabled():
 		for property in speed_buttons:
 			if speed_buttons[property].button_pressed: set_speed_boost(false, property)
-	panel.visible = ship.developer_tools_enabled and not MapState.map_open and not IslandChallenges.local_active()
+	panel.visible = tools_enabled() and not MapState.map_open and not IslandChallenges.local_active()
 	for button in buttons: button.disabled = not available()
 
 func set_speed_boost(enabled: bool, property: String) -> void:

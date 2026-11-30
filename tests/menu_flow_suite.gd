@@ -110,6 +110,13 @@ func run() -> void:
 	title.settings.open(1)
 	await frames()
 	await screenshot("settings-audio")
+	title.settings.open(2)
+	var dev_toggle: CheckButton = title.settings._toggles["developer_tools"]
+	dev_toggle.button_pressed = true
+	check(GameWindow.preferences.developer_tools,"Settings toggle enables dev tools")
+	dev_toggle.button_pressed = false
+	check(not GameWindow.preferences.developer_tools,"Settings toggle disables dev tools")
+	await screenshot("settings-comfort")
 	title.settings.open(3)
 	await frames()
 	await screenshot("settings-controls")

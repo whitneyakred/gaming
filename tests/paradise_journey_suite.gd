@@ -11,6 +11,7 @@ func _ready() -> void:
 	run.call_deferred()
 
 func run() -> void:
+	GameWindow.preferences.developer_tools = false
 	GameWindow.set_preference("pause_unfocused", false)
 	VoyageState.reset()
 	get_tree().change_scene_to_file("res://scenes/ship.tscn")
@@ -19,6 +20,10 @@ func run() -> void:
 	var crew := ship.player
 	var journey := ship.get_node("ParadiseJourney") as ParadiseJourney
 	var dev := ship.get_node("VoyageDevMenu")
+	dev._process(0)
+	check(not GameWindow.DEFAULTS.developer_tools and not dev.panel.visible and not dev.teleport("nearest"),"Dev tab and actions are off by default")
+	GameWindow.set_preference("developer_tools",true)
+	check(dev.panel.visible,"Settings enables the developer tab")
 	var inventory_before: Array = crew.player_inventory.capture()
 	var walk_before: float = crew.walk_speed
 	var swim_before: float = crew.swim_speed
@@ -35,6 +40,7 @@ func run() -> void:
 		check(not ship._is_pose_blocked(ship.global_position, ship.global_rotation), "Teleport hull is clear of all land")
 		check(ship.anchor_deployed and ship.speed == 0 and ship.sail_level == 0, "Teleport stops and anchors ship")
 	check(crew.player_inventory.capture() == inventory_before, "Teleport preserves inventory")
+	GameWindow.set_preference("developer_tools",false)
 	ship.developer_tools_enabled = false
 	var before_disabled: Vector2 = ship.global_position
 	check(not dev.teleport("Paradise") and ship.global_position == before_disabled, "Inspector toggle disables teleport actions")
@@ -42,9 +48,10 @@ func run() -> void:
 	check(crew.walk_speed == walk_before and crew.swim_speed == swim_before, "Disabling dev tools restores normal speeds")
 	check(not dev.panel.visible, "Inspector toggle hides menu")
 	ship.developer_tools_enabled = true
+	GameWindow.set_preference("developer_tools",true)
 	MapState.discovered_islands.clear()
 	check(ship.get_islands().size() == 34, "30 ordinary islands plus four quest islands")
-	check(MapState.has_paradise_position and MapState.paradise_position == Vector2(0, -9900), "Paradise marked north center from start")
+	check(MapState.has_paradise_position and MapState.paradise_position == ship.get_island(&"Paradise").global_position, "Paradise map marker matches the generated world")
 	check(not VoyageState.open_paradise() and not VoyageState.complete_voyage(), "Cannot unlock or finish without keys")
 	var paradise := ship.get_island(&"Paradise") as QuestIsland
 	check(paradise.blocks_path(paradise.to_global(Vector2(0, 250)), paradise.to_global(Vector2(0, 170))), "Closed gate blocks entrance")
@@ -115,8 +122,10 @@ func run() -> void:
 	VoyageState.reconcile_keys()
 	check(not VoyageState.grant_key("silver", bag), "Chest key blocks duplicate reward")
 	ship.survival.damage(1, 15)
+	check(VoyageState.has_key("bronze") and VoyageState.has_key("gold"),"Death drops preserve recoverable keys until expiry")
+	VoyageState.advance_ground_items(300)
 	VoyageState.reconcile_keys()
-	check(not VoyageState.has_key("bronze") and not VoyageState.has_key("gold") and VoyageState.has_key("silver"), "Death returns carried keys but preserves stored key")
+	check(not VoyageState.has_key("bronze") and not VoyageState.has_key("gold") and VoyageState.has_key("silver"), "Expired death drops return carried keys but preserve stored key")
 	ship.survival.respawn(1)
 	for index in chest.slots.size():
 		if chest.slots[index].get("id", &"") == &"silver_key": chest.transfer_to(index, bag)

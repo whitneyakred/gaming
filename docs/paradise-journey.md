@@ -55,7 +55,7 @@ Use `--capture` without `--headless` to capture the map and Paradise under `.god
 
 ## Developer teleport menu
 
-The small **Dev tools** menu at the top left is enabled for testing. Click
+The **Dev tools** tab is hidden by default. Enable it in **Settings > Comfort > Show developer tools (host / solo)**. The local preference is saved; the Ship Inspector switch remains a master disable for future builds. Click
 its header to collapse or expand the six buttons: nearest island, Paradise,
 bronze, silver, gold, and random island. Teleports bring the sailor aboard,
 preserve inventory and quest progress, stop the ship, lower sails, and anchor

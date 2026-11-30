@@ -1,7 +1,7 @@
 extends Node
 ## Display preferences, menu soundtrack and synthesized button sounds.
 signal preferences_changed
-const DEFAULTS := {"ui_scale": 1.0, "camera_zoom": 1.0, "fullscreen": true, "window_size": 1, "vsync": true, "master": 0.8, "music": 0.35, "effects": 0.7, "reduced_motion": false, "mute_unfocused": true, "pause_unfocused": true}
+const DEFAULTS := {"developer_tools": false, "ui_scale": 1.0, "camera_zoom": 1.0, "fullscreen": true, "window_size": 1, "vsync": true, "master": 0.8, "music": 0.35, "effects": 0.7, "reduced_motion": false, "mute_unfocused": true, "pause_unfocused": true}
 const WINDOW_SIZES := [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1600, 900)]
 var preferences: Dictionary = DEFAULTS.duplicate()
 var settings_path: String = "user://settings.cfg"

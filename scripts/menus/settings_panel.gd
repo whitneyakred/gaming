@@ -102,6 +102,7 @@ func _build_tabs() -> void:
 	_toggle(comfort, "Reduced menu motion", "reduced_motion")
 	_toggle(comfort, "Pause when switching to another app", "pause_unfocused")
 	comfort.add_child(HarborTheme.label("Reduced motion removes button scaling and decorative menu motion.\nFocus pause leaves your voyage paused until you resume.\nThese preferences apply to this device.", 15, HarborTheme.MUTED))
+	_toggle(comfort, "Show developer tools (host / solo)", "developer_tools")
 	var controls := _page("Controls")
 	for pair in [["WASD / Arrow keys", "Walk or swim"], ["E / Space", "Use chest / station"], ["Left mouse", "Rod: cast / hook / reel; Spyglass: hold to scout"], ["Sail / Helm", "W/S sail level; A/D trim or steer"], ["1–4 / Mouse wheel", "Select hotbar slot"], ["Click / Shift-click", "Carry then place / quick transfer"], ["M", "Map (C clears destination while open)"], ["P", "Pause / resume"], ["Esc", "Close the current panel or pause"], ["F11", "Fullscreen / windowed"]]:
 		var line := HBoxContainer.new()

@@ -11,6 +11,7 @@ func frames(count: int = 4) -> void:
 func _ready() -> void:
 	run.call_deferred()
 func run() -> void:
+	GameWindow.preferences.developer_tools = true
 	GameWindow.preferences.pause_unfocused = false
 	get_tree().change_scene_to_file("res://scenes/ship.tscn")
 	await frames(10)
