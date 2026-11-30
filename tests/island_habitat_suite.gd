@@ -27,12 +27,15 @@ func run() -> void:
 		var ground := island.terrain as IslandGround
 		biomes[ground.biome_index] = island
 		check(not ground.trails.is_empty() and ground.trails.size()<=3,"Bounded exploration routes")
-		check(ground.cover.locations.size()>60 and ground.cover.locations.size()<=IslandHabitat.MAX_COVER,"Clustered cover has a bounded population")
+		check(ground.cover.locations.size()>60 and ground.cover.locations.size()<=IslandHabitat.MAX_COVER,"Distributed cover has a bounded population")
 		check(ground.cover.get_child_count()==1,"Cover uses one batch and one ambient batch, no per-plant nodes")
+		var sectors := PackedInt32Array([0,0,0,0,0,0,0,0])
 		for point in ground.cover.locations:
+			sectors[posmod(int(floor(point.angle()/TAU*8)),8)] += 1
 			check(Geometry2D.is_point_in_polygon(point,island.coast_points),"Ground cover stays on land")
 			check(not Geometry2D.is_point_in_polygon(point,ground.clearing_polygon),"Game court stays clear")
 			check(IslandHabitat.trail_distance(point,ground.trails)>=62,"Paths stay readable")
+		for count in sectors: check(count >= 8,"Every island sector has groundcover: %s %s" % [island.name,str(sectors)])
 		for trail in ground.trails:
 			check(trail[0]==Vector2.ZERO,"Paths connect at the game clearing")
 			for point in trail: check(Geometry2D.is_point_in_polygon(point,island.coast_points),"Routes stay on the island")

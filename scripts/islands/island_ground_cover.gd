@@ -18,15 +18,21 @@ func build(coast: PackedVector2Array, court: PackedVector2Array, trails: Array[P
 	rng.seed = seed_value + 381703
 	var habitat := IslandHabitat.biome(seed_value)
 	var target_count: int = [650,480,290,570,420][habitat]
-	var centers: Array[Vector2] = []
-	for i in 15:
-		var angle := rng.randf_range(0,TAU)
-		centers.append(Vector2.from_angle(angle)*rng.randf_range(620,1700))
+	locations.clear()
+	# Jittered cells cover the entire shore instead of concentrating around clusters.
+	var candidates: Array[Vector2] = []
+	for y in range(-2400,2401,105):
+		for x in range(-2400,2401,105):
+			candidates.append(Vector2(x,y)+Vector2(rng.randf_range(-20,20),rng.randf_range(-20,20)))
+	for i in range(candidates.size()-1,0,-1):
+		var j := rng.randi_range(0,i)
+		var swap := candidates[i]
+		candidates[i] = candidates[j]
+		candidates[j] = swap
 	var sprites: Array[Dictionary] = []
-	for attempt in 2600:
+	for candidate in candidates:
 		if sprites.size() >= target_count: break
-		var center: Vector2 = centers[attempt%centers.size()]
-		var point := (center+Vector2(rng.randfn(0,200),rng.randfn(0,150))).snapped(Vector2(3,3))
+		var point := candidate.snapped(Vector2(3,3))
 		if not Geometry2D.is_point_in_polygon(point+point.normalized()*145,coast): continue
 		if Geometry2D.is_point_in_polygon(point,court): continue
 		if IslandHabitat.trail_distance(point,trails)<62: continue
