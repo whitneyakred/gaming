@@ -7,6 +7,8 @@ const COVER := [[0,1,1,4,5], [0,3,3,4,6], [0,2,2,7,7], [0,1,4,5,5], [0,2,3,6,6]]
 const MAX_COVER := 650
 const MAX_TRAILS := 3
 const GRID_STEP := 96.0
+## Covers the largest rough (v3) coastline, headlands included.
+const GRID_CELLS := 35
 static func biome(seed_value: int) -> int:
 	return posmod(seed_value * 17 + 31, NAMES.size())
 static func tint(seed_value: int) -> Color:
@@ -28,12 +30,12 @@ static func trail_distance(point: Vector2, trails: Array[PackedVector2Array]) ->
 static func trails(coast: PackedVector2Array, plants: Array[Dictionary], seed_value: int) -> Array[PackedVector2Array]:
 	# Coarse one-time routing preserves saved tree/ore positions, leaving room for feet.
 	var grid := AStarGrid2D.new()
-	grid.region = Rect2i(-27,-27,55,55)
+	grid.region = Rect2i(-GRID_CELLS,-GRID_CELLS,GRID_CELLS*2+1,GRID_CELLS*2+1)
 	grid.cell_size = Vector2.ONE * GRID_STEP
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
-	for y in range(-27,28):
-		for x in range(-27,28):
+	for y in range(-GRID_CELLS,GRID_CELLS+1):
+		for x in range(-GRID_CELLS,GRID_CELLS+1):
 			var point := Vector2(x,y)*GRID_STEP
 			grid.set_point_solid(Vector2i(x,y), not Geometry2D.is_point_in_polygon(point+point.normalized()*80,coast))
 	for plant in plants:
@@ -55,7 +57,9 @@ static func trails(coast: PackedVector2Array, plants: Array[Dictionary], seed_va
 				if grid.is_in_boundsv(cell) and not grid.is_point_solid(cell) and cell.distance_squared_to(target)<distance:
 					best = cell
 					distance = cell.distance_squared_to(target)
-		var path := grid.get_point_path(Vector2i.ZERO,best)
+		# Rough (v3) coasts take the closest reachable route when trees wall one off;
+		# v2 islands keep their original routes, since berry bushes sit at route ends.
+		var path := grid.get_point_path(Vector2i.ZERO,best,coast.size()!=GeneratedIsland.VERTICES)
 		if path.size()>2:
 			for pass_index in 2:
 				var rounded := PackedVector2Array([path[0]])

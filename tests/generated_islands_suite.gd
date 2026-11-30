@@ -17,7 +17,7 @@ func run() -> void:
 	ship.survival.set_physics_process(false)
 	ship.rebuild_world(34729)
 	print("WORLD BUILD: ",ship.generation_ms," ms, ",ship.get_islands().size()," islands")
-	check(ship.layout_version==2 and MapState.world_bounds.size==Vector2(48000,48000),"New worlds use expanded versioned layout")
+	check(ship.layout_version==WorldLayout.VERSION and MapState.world_bounds.size==Vector2(48000,48000),"New worlds use expanded versioned layout")
 	var originals := {}
 	var meshes := 0
 	for island in ship.get_islands():
@@ -25,7 +25,7 @@ func run() -> void:
 		for point in island.get_coast(): check(MapState.world_bounds.grow(-1000).has_point(point),"Coast stays inside safe world boundary")
 		if not island is GeneratedIsland: continue
 		var generated := island as GeneratedIsland
-		check(generated.footprint>1400 and generated.coast_points.size()==GeneratedIsland.VERTICES,"Large bounded coastline geometry")
+		check(generated.footprint>1400 and generated.coast_points.size()==GeneratedIsland.ROUGH_VERTICES,"Large bounded coastline geometry")
 		check(Geometry2D.triangulate_polygon(generated.coast_points).size()>0,"Coast triangulates without self-intersections")
 		var half := IslandHabitat.clearing_half(generated.scene)
 		for corner in [-half,half,Vector2(-half.x,half.y),Vector2(half.x,-half.y)]:
@@ -56,6 +56,9 @@ func run() -> void:
 	check(ship.layout_version==1 and MapState.world_bounds.size==Vector2(24000,24000),"Old saves retain original map size and generator")
 	check(not ship.get_island("Island_00") is GeneratedIsland,"Old saves retain authored island pictures")
 	ship.rebuild_world(34729,2)
+	var smooth: GeneratedIsland = ship.get_island("Island_00")
+	check(smooth.coast_points.size()==GeneratedIsland.VERTICES and smooth.get_coast()!=originals.Island_00.coast,"Version 2 saves keep their smooth coastlines")
+	ship.rebuild_world(34729)
 	check(ship.get_island("Island_00").get_coast()==originals.Island_00.coast,"Version switching restores exact new shape")
 	if "--capture" in OS.get_cmdline_user_args():
 		get_window().size = Vector2i(1280,720)

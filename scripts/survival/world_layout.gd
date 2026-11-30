@@ -1,6 +1,7 @@
 class_name WorldLayout
 extends RefCounted
-const VERSION := 2
+## 3: rough coastlines (2 is kept for saves made before it).
+const VERSION := 3
 const HALF_SIZE := 24000.0
 const SAFE_EDGE := 23000.0
 const ISLAND_COUNT := 30
@@ -47,7 +48,7 @@ static func generate(ship: Ship, seed_value: int) -> void:
 		island.name = "Island_%02d" % i
 		island.display_name = "Island %d" % (i+1)
 		island.scene = templates[i%templates.size()].scene
-		island.configure(seed_value*31+i*7919+17)
+		island.configure(seed_value*31+i*7919+17,ship.layout_version)
 		var position_found := false
 		for attempt in 2000:
 			var limit := SAFE_EDGE-island.footprint-350.0

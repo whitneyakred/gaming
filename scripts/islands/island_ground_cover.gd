@@ -32,6 +32,9 @@ func build(coast: PackedVector2Array, court: PackedVector2Array, trails: Array[P
 		var richness := smoothstep(-0.35,0.35,density.get_noise_2dv(point))
 		if rng.randf() > 0.03+0.85*richness*richness: continue
 		if not Geometry2D.is_point_in_polygon(point+point.normalized()*145,coast): continue
+		# Also test the point itself: is_point_in_polygon can miscount when its ray
+		# passes exactly through a (3px-snapped) coast vertex, as on rough v3 coasts.
+		if not Geometry2D.is_point_in_polygon(point,coast): continue
 		if Geometry2D.is_point_in_polygon(point,court): continue
 		if IslandHabitat.trail_distance(point,trails)<62: continue
 		var cell := Vector2i((point/48.0).floor())
