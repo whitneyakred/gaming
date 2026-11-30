@@ -102,6 +102,8 @@ func guest_tests() -> void:
 		await wait(0.05)
 	check(is_instance_valid(manager.game), "Host starts private original game on guest")
 	if not is_instance_valid(manager.game): return
+	check(manager.game.awaiting_ready,"Guest receives briefing before play")
+	manager.game.start_game()
 	var avatar := manager.game.player
 	var before := avatar.position
 	var world_before: Vector2 = ship.player.global_position

@@ -1,5 +1,7 @@
 # Generated island habitat pass
 
+The [November 29 follow-up](island-polish.md) replaces clustered placement and scenic endpoints with evenly distributed cover and harvestable berry bushes. Validation below records the original habitat pass.
+
 The sailing world stays procedural. Minigame entry now keeps the real generated
 island visible and overlays only the gameplay actors, tiles, pen, plants and HUD.
 The supplied complete island paintings remain standalone scene/concept resources;

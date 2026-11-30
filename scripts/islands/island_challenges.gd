@@ -162,12 +162,12 @@ func _process(delta: float) -> void:
 		if totem != null and totem.occupied != locks.has(str(island.name)):
 			totem.set_occupied(locks.has(str(island.name)))
 	if is_instance_valid(game):
-		game.process_mode = Node.PROCESS_MODE_DISABLED if PauseMenu.is_paused() or _waiting else Node.PROCESS_MODE_INHERIT
+		game.process_mode = Node.PROCESS_MODE_DISABLED if PauseMenu.is_paused() or _waiting or game.awaiting_ready else Node.PROCESS_MODE_INHERIT
 		if is_instance_valid(game.player):
 			ship._view.challenge_center = arena.to_global(game.player.visual_position())
 
 func _input(event: InputEvent) -> void:
-	if not is_instance_valid(game) or PauseMenu.is_paused(): return
+	if not is_instance_valid(game) or PauseMenu.is_paused() or game.awaiting_ready: return
 	if event.is_action("pause") or event.is_action("ui_cancel"): return
 	if event is InputEventKey or event is InputEventAction:
 		if not _waiting: _viewport.push_input(event, true)
@@ -215,17 +215,17 @@ func begin_local(island_id: String, token: int) -> void:
 		_viewport.size = Vector2i(720, 640)
 		for child in game.get_node("World").get_children():
 			if child is Sprite2D:
-				child.texture = IslandFoliage.icon(3 if String(child.name).begins_with("Palm") else 0)
-				child.region_enabled = false
-				child.hframes = 1
-				child.vframes = 1
-				child.scale = Vector2.ONE * (90.0 / child.texture.get_width())
-				child.centered = false
-				child.offset = -child.texture.get_size()*Vector2(0.5,0.94)
-				add_trunk(game.get_node("World"),child.position)
-	# Invisible cover from the old painted island must become visible props.
+				child.get_parent().remove_child(child)
+				child.queue_free()
+	# Keep only spaced hiding trees; duplicate painted-canopy markers are scenery.
 	if game is BeeHiveHill:
+		var hiding_spots: Array[Vector2] = []
 		for marker in game.get_node("Terrain/Trees").get_children():
+			if hiding_spots.any(func(at: Vector2)->bool: return at.distance_to(marker.position)<100):
+				marker.get_parent().remove_child(marker)
+				marker.queue_free()
+				continue
+			hiding_spots.append(marker.position)
 			var tree := Sprite2D.new()
 			tree.texture = IslandFoliage.icon(0)
 			tree.scale = Vector2.ONE * (110.0 / tree.texture.get_width())
@@ -268,14 +268,16 @@ func begin_local(island_id: String, token: int) -> void:
 	_viewport.add_child(camera)
 	camera.make_current()
 	if game.hud != null: game.hud.reparent(_layer)
+	game.briefing.reparent(_layer)
 	ship.player.presentation.visible = false
 	island.get_node("MinigameTotem").hide()
-	var back := Button.new()
+	var back := HarborTheme.button("Leave",func() -> void: _finished_local(false))
 	back.name = "LeaveChallenge"
 	back.text = "Leave"
 	back.theme = HarborTheme.menu_theme()
-	back.pressed.connect(func() -> void: _finished_local(false))
 	_layer.add_child(back)
+	back.hide()
+	game.run_started.connect(back.show)
 	back.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	back.offset_left = -300
 	back.offset_top = 16

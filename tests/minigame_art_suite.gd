@@ -26,6 +26,26 @@ func run() -> void:
 		var game := manager.game
 		check(is_instance_valid(game), "Game exists")
 		if not is_instance_valid(game): continue
+		check(game.awaiting_ready and not game.is_running(),"Instructions gate gameplay")
+		var instructions := game.briefing.find_child("Instructions",true,false) as Label
+		check(instructions != null and not instructions.text.is_empty() and instructions.text != "Complete!","Briefing contains actual rules before setup")
+		var remaining := game.time_remaining
+		var arrival := game.player.position
+		await frames(8)
+		check(game.time_remaining == remaining and game.player.position == arrival,"Reading instructions consumes no time or movement")
+		check(is_instance_valid(game.briefing) and game.briefing.get_parent() == manager._layer,"Briefing is screen sized outside private viewport")
+		if "--capture" in OS.get_cmdline_user_args() and seen.size() == 1:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("res://output/island-briefing.png")
+			get_window().size = Vector2i(640,360)
+			await frames(6)
+			await RenderingServer.frame_post_draw
+			check(Rect2(Vector2.ZERO,get_viewport().get_visible_rect().size).encloses(game.briefing.panel.get_global_rect()),"Briefing fits small window")
+			get_viewport().get_texture().get_image().save_png("res://output/island-briefing-small.png")
+			get_window().size = Vector2i(1280,720)
+		game.briefing.ready_button.pressed.emit()
+		await frames()
+		check(not game.awaiting_ready and game.is_running(),"Ready starts game exactly once")
 		if island is GeneratedIsland:
 			var boundary: Vector2 = game.get_node("Terrain").clearing_half_size
 			for corner in [-boundary,boundary,Vector2(-boundary.x,boundary.y),Vector2(boundary.x,-boundary.y)]:
@@ -57,6 +77,11 @@ func run() -> void:
 		manager._finished_local(false)
 		await frames()
 		check(not IslandChallenges.local_active() and not ship.player.island_challenge, "Leaving restores crew")
+		check(menu.play_minigame(str(island.name)),"Reopen for instruction cancellation")
+		await frames()
+		manager.game.cancel_briefing()
+		await frames()
+		check(not IslandChallenges.local_active() and not ship.player.island_challenge,"Close briefing releases crew and reservation")
 	check(seen.size() == 19, "Every minigame can be launched")
 	print("MINIGAME ART: %d checks, %d failures" % [checks,failures])
 	get_tree().quit(1 if failures else 0)

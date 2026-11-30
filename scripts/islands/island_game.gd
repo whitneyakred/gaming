@@ -19,6 +19,8 @@ signal embedded_finished(won: bool)
 
 # Totems run the original scene in a private viewport, with a prize-only bag.
 var embedded: bool = false
+var awaiting_ready := true
+var briefing: CanvasLayer
 
 @export_group("Timer")
 ## Seconds until time runs out. Set to 0 for an island with no time limit
@@ -93,20 +95,34 @@ func _ready() -> void:
 		inventory_system.player_path = NodePath("../" + str(player_path))
 		add_child(inventory_system)
 
+	if hud: hud.hide()
+	process_mode = Node.PROCESS_MODE_DISABLED
+	briefing = preload("res://scripts/islands/island_briefing.gd").new()
+	briefing.game = self
+	add_child(briefing)
+
+func start_game() -> void:
+	if not awaiting_ready or _run_ended: return
+	awaiting_ready = false
+	if is_instance_valid(briefing): briefing.queue_free()
+	process_mode = Node.PROCESS_MODE_INHERIT
+	if hud: hud.show()
 	_setup_game()
 	refresh_hud()
-
-	if not intro_message.is_empty():
-		show_message(intro_message, intro_message_seconds)
 	run_started.emit()
+
+func cancel_briefing() -> void:
+	if not awaiting_ready or _run_ended: return
+	_run_ended = true
+	_row_back(false)
 
 
 func _process(delta: float) -> void:
-	if _run_ended:
+	if _run_ended or awaiting_ready:
 		return
 
 	_game_process(delta)
-	if _run_ended:
+	if _run_ended or awaiting_ready:
 		return
 	if embedded and _is_objective_complete():
 		win()
@@ -168,7 +184,7 @@ func has_time_limit() -> bool:
 	return time_limit_seconds > 0.0
 
 func is_running() -> bool:
-	return not _run_ended
+	return not _run_ended and not awaiting_ready
 
 ## Freeze or resume the countdown (e.g. while a puzzle animation plays).
 func pause_timer(paused: bool) -> void:
@@ -186,7 +202,7 @@ func set_prompt(text: String) -> void:
 
 func clearing_text(text: String) -> String:
 	if not embedded: return text
-	if _is_objective_complete(): return "Complete!"
+	if not awaiting_ready and _is_objective_complete(): return "Complete!"
 	if exit_hint_pattern == null:
 		exit_hint_pattern = RegEx.new()
 		exit_hint_pattern.compile("(?i)(?:then |and )?(?:head|run|return|walk back|get back|find your way back|back|row)[^.!\\n]*(?:rowboat|home|ship|dock|back)[.!]?")
@@ -230,7 +246,7 @@ func give_treasure(prefix: String = "") -> int:
 
 ## Called by scripts/rowboat.gd when the player reaches the rowboat.
 func try_escape() -> void:
-	if _run_ended:
+	if _run_ended or awaiting_ready:
 		return
 	if _is_objective_complete():
 		win()
@@ -238,7 +254,7 @@ func try_escape() -> void:
 		show_message(_get_incomplete_message(), 1.5)
 
 func win(message: String = "") -> void:
-	if _run_ended:
+	if _run_ended or awaiting_ready:
 		return
 	_end_run()
 	show_message("Totem complete!" if embedded else (message if not message.is_empty() else win_message), 0.0)
@@ -247,7 +263,7 @@ func win(message: String = "") -> void:
 	_row_back(true)
 
 func lose(reason: String) -> void:
-	if _run_ended:
+	if _run_ended or awaiting_ready:
 		return
 	_end_run()
 	_take_back_prizes()

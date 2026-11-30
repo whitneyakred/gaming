@@ -112,7 +112,10 @@ func _load(path: String) -> IslandGame:
 	get_tree().change_scene_to_file(path)
 	await get_tree().scene_changed
 	await _frames(2)
-	return get_tree().current_scene as IslandGame
+	var game := get_tree().current_scene as IslandGame
+	game.start_game()
+	await _frames(2)
+	return game
 
 
 func _inventory() -> PlayerInventory:

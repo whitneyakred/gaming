@@ -182,19 +182,12 @@ func _get_incomplete_message() -> String:
 
 func _draw_tree(index: int) -> void:
 	var tree := _trees[index]
-	var trunk := Color8(110, 72, 40)
-	if _hits_left[index] <= 0:
-		tree.draw_circle(Vector2.ZERO, 11.0, trunk)
-		tree.draw_circle(Vector2.ZERO, 7.0, Color8(196, 160, 110))
-		return
-	var shake: float = sin(_shake.get(index, 0.0) * 80.0) * 3.0 * _shake.get(index, 0.0) * 4.0
-	tree.draw_rect(Rect2(-7 + shake, -40, 14, 42), trunk)
-	tree.draw_circle(Vector2(shake, -58), 30.0, Color8(52, 120, 58))
-	tree.draw_circle(Vector2(-16 + shake, -46), 18.0, Color8(62, 138, 66))
-	tree.draw_circle(Vector2(16 + shake, -48), 18.0, Color8(46, 108, 52))
-	# Notches show how many chops it has taken.
-	for i in chops_per_tree - _hits_left[index]:
-		tree.draw_line(Vector2(-7 + shake, -6 - i * 6), Vector2(2 + shake, -3 - i * 6), Color8(220, 190, 140), 2.0)
+	var fallen := _hits_left[index] <= 0
+	var art := IslandFoliage.icon(6 if fallen else index%4)
+	var size := 45.0 if fallen else 120.0
+	var shake: float = sin(_shake.get(index,0.0)*80.0)*_shake.get(index,0.0)*12.0
+	tree.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tree.draw_texture_rect(art,Rect2(-size*0.5+shake,-size*(0.74 if fallen else 0.94),size,size),false)
 
 
 func _draw_meter() -> void:

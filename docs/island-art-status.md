@@ -1,5 +1,7 @@
 # Island artwork and test shortcuts
 
+Latest follow-up: [berry trails and minigame briefing](island-polish.md).
+
 Current presentation: [generated island habitats](island-habitats.md). Complete island paintings are concepts/standalone resources; voyage minigames overlay only gameplay sprites on the generated clearing.
 
 The November 29 artwork integration covers Treasure Island, Crab Cove, Tiki Totems,
@@ -52,9 +54,9 @@ not requests to redraw everything.
 
 | Island | Artwork still needed or worth updating |
 |---|---|
-| Coconut Island | Updated coconut grove/shore/dock to match the new packs; existing coconuts and trees already work. |
+| Coconut Island | Existing coconut pickups work; optional pickup sparkle. Decorative grove/dock removed from voyage minigames. |
 | Coconut Squall | Storm-island terrain, storm cues and impact effects; whole/split coconut sprites already exist. |
-| Timber Isle | Forest terrain; standing/chopped/fallen trees, stumps and chopping feedback. |
+| Timber Isle | Current tree/stump atlas is now wired in. Optional chopping meter and wood-chip effect polish. |
 | Skull Rock Ruins | Ruins terrain; movable boulders, pressure plates, reset stone, shrine and idol states. |
 | Smuggler's Den | Hideout terrain; guards with walking/alert states, crates, treasure and detection feedback. |
 | Overgrown Isle | Jungle maze walls/paths, compass, entrance/exit markers and darkness treatment. |
@@ -81,8 +83,5 @@ art if those encounters are included in the next art pass; they are not minigame
 - Run the art suite with `-- --capture` using the Compatibility renderer to save
   four in-game screenshots under `output/art-*.png`.
 
-The two-process co-op regression could not establish a guest connection on this
-machine (both sandboxed and unrestricted runs). Co-op entry/return logic is retained,
-but a successful live host/guest playthrough is still needed. Startup parsed and ran;
-Godot reported object/resource cleanup warnings on forced startup exit.
-
+The follow-up successfully ran the host/guest minigame regression and real-browser
+WebRTC/fallback tests; see [current validation](island-polish.md).

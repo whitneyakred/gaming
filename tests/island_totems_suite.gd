@@ -55,6 +55,7 @@ func run() -> void:
 			await get_tree().create_timer(0.3).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("res://.godot/totem-challenge.png")
+		manager.game.start_game()
 		check(manager.game.get_inventory() != bag, "Challenge bag is isolated")
 		manager.game.give_item(&"gold_coin", 5)
 		check(manager.game.get_inventory().get_quantity(&"gold_coin") == 5 and bag.get_quantity(&"gold_coin") == 0, "Objective tokens stay private")
@@ -105,6 +106,7 @@ func run() -> void:
 		player.update_land(true)
 		check(manager.try_start(1,str(arena_island.name)),"Auto-completion starts: "+scene)
 		await frames()
+		manager.game.start_game()
 		var challenge := manager.game
 		challenge.win_delay_seconds = 0.01
 		complete_objective(challenge)
@@ -117,6 +119,7 @@ func run() -> void:
 	player.update_land(true)
 	check(manager.try_start(1, str(island.name)), "Reward attempt starts")
 	await frames()
+	manager.game.start_game()
 	var token := manager._token
 	var before := bag.get_quantity(&"coconut")
 	manager.game.give_item(&"coconut", 2)
@@ -150,6 +153,7 @@ func run() -> void:
 	player.update_land(true)
 	check(manager.try_start(1, str(island.name)), "Replay allowed")
 	await frames()
+	manager.game.start_game()
 	manager.game.give_item(&"coconut", 4)
 	manager.game.lose_delay_seconds = 0.01
 	manager.game.lose("Test timeout")
