@@ -1,5 +1,23 @@
 # Networking playtest release and rollback
 
+## November 30 completed island artwork (protocol 25)
+
+- Source: `dda6107` on `systems-revamp`, pushed to GitHub.
+- Pages: https://7c2d8261.holy-ship.pages.dev
+- Harbor: `9feaed06-992f-4ffd-8e62-54b47cd1bab1`.
+- Rollback pair: Pages https://58733c27.holy-ship.pages.dev and Harbor
+  `b469ff35-e7b0-48e9-b48e-165966ae2cac`.
+
+Completes Smuggler's Den, Powder Keg Point, Cannon Cove and all four quest islands.
+Coconut Island retains its approved existing artwork. All 19 minigames are marked
+art ready. See [asset/provenance and behavior notes](minigame-art-final.md).
+
+Passed all 19 minigame gameplay tests, 357 rendered art checks, 496 Paradise
+checks, and local co-op minigame regression (host 12 / guest 9 checks). Web/Windows
+exports and Harbor type-check/deployment validation passed. No protocol, reward,
+collision, save-schema or networking changes. Live PCK matches the exported file;
+two-browser host/join/disconnect passed with no browser runtime errors.
+
 ## November 30 Skull Rock / Overgrown Isle artwork (protocol 25)
 
 - Source: `4eaa3dd` (art), `17aca74` (issue review), pushed on `systems-revamp`.
