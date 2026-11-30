@@ -42,6 +42,9 @@ var _falling: Array[Dictionary] = []   # {pos, t}
 var _split: Array[Dictionary] = []     # {pos, t} coconuts that broke on landing
 var _effects: Node2D
 var _pickups: Node2D
+const EFFECT_ART := "timber_squall/effects_atlas.png"
+var _impacts: Array[Dictionary] = []
+var _impact_sound_wait := 0.0
 
 
 func _setup_game() -> void:
@@ -56,6 +59,10 @@ func _setup_game() -> void:
 
 
 func _game_process(delta: float) -> void:
+	_impact_sound_wait = maxf(0.0, _impact_sound_wait - delta)
+	for i in range(_impacts.size() - 1, -1, -1):
+		_impacts[i].age += delta
+		if _impacts[i].age >= 0.4: _impacts.remove_at(i)
 	_invulnerable = maxf(_invulnerable - delta, 0.0)
 	if player and _invulnerable > 0.0:
 		player.modulate.a = 0.4 if int(_invulnerable * 12.0) % 2 == 0 else 1.0
@@ -98,6 +105,11 @@ func _spawn_coconut() -> void:
 
 
 func _land(at: Vector2) -> void:
+	if _impacts.size() >= 8: _impacts.pop_front()
+	_impacts.append({"pos": at, "age": 0.0})
+	if _impact_sound_wait <= 0.0:
+		MinigameArt.cue(self, "coconut_impact")
+		_impact_sound_wait = 0.15
 	if player and _invulnerable <= 0.0 and player.global_position.distance_to(at) <= hit_radius:
 		hits += 1
 		_invulnerable = invulnerable_seconds
@@ -144,6 +156,10 @@ func _get_incomplete_message() -> String:
 
 
 func _draw_falling() -> void:
+	for impact in _impacts:
+		var at: Vector2 = impact.pos - _effects.global_position
+		MinigameArt.draw_cell(_effects, EFFECT_ART, 4 + MinigameArt.animation_frame(impact.age, 4, 10.0),
+				Rect2(at - Vector2(24, 18), Vector2(48, 36)), Color(1, 1, 1, 1.0 - impact.age / 0.4))
 	var size := COCONUT_TEXTURE.get_size() * coconut_scale
 	for c in _split:
 		var fade: float = 1.0 - clampf((c.t - split_seconds * 0.5) / (split_seconds * 0.5), 0.0, 1.0)

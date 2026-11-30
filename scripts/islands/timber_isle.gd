@@ -33,6 +33,7 @@ var _meter_dir: float = 1.0
 var _sweet_start: float = 0.4
 var _meter: Node2D
 var _shake: Dictionary[int, float] = {}
+const EFFECT_ART := "timber_squall/effects_atlas.png"
 
 
 func _setup_game() -> void:
@@ -121,12 +122,14 @@ func _swing() -> void:
 	var tree := chopping_tree
 	if _meter_t >= _sweet_start and _meter_t <= _sweet_start + sweet_spot_width:
 		_hits_left[tree] -= 1
-		_shake[tree] = 0.25
+		_shake[tree] = 0.4
+		MinigameArt.cue(self, "chop")
 		if _hits_left[tree] <= 0:
 			_fell(tree)
 			return
 		show_message("Chop!", 0.5)
 	else:
+		MinigameArt.cue(self, "axe_swing")
 		add_time(-miss_penalty_seconds)
 		show_message("Missed! (-%ds)" % int(miss_penalty_seconds), 0.8)
 	_new_sweet_spot()
@@ -135,6 +138,7 @@ func _swing() -> void:
 func _fell(tree: int) -> void:
 	_stop_chopping()
 	felled_count += 1
+	MinigameArt.cue(self, "tree_fall")
 	var trunk := _trees[tree].get_node_or_null(^"Trunk")
 	if trunk:
 		trunk.queue_free()
@@ -185,9 +189,13 @@ func _draw_tree(index: int) -> void:
 	var fallen := _hits_left[index] <= 0
 	var art := IslandFoliage.icon(6 if fallen else index%4)
 	var size := 45.0 if fallen else 120.0
-	var shake: float = sin(_shake.get(index,0.0)*80.0)*_shake.get(index,0.0)*12.0
+	var shake: float = 0.0 if GameWindow.preferences.reduced_motion else sin(_shake.get(index,0.0)*80.0)*_shake.get(index,0.0)*12.0
 	tree.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	tree.draw_texture_rect(art,Rect2(-size*0.5+shake,-size*(0.74 if fallen else 0.94),size,size),false)
+	var chips: float = _shake.get(index, 0.0)
+	if chips > 0.0:
+		var frame := mini(3, MinigameArt.animation_frame(0.4 - chips, 4, 10.0))
+		MinigameArt.draw_cell(tree, EFFECT_ART, frame, Rect2(-28, -34, 56, 48), Color(1, 1, 1, minf(1.0, chips * 5)))
 
 
 func _draw_meter() -> void:

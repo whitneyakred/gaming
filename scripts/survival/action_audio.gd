@@ -70,6 +70,10 @@ static func make(kind: String) -> AudioStreamWAV:
 		elif kind == "sand_sink":
 			filtered = lerpf(filtered, rng.randf_range(-1, 1), 0.08)
 			value = filtered * 0.8 + sin(TAU * 95 * t) * 0.12
+		elif kind == "coconut_impact":
+			filtered = lerpf(filtered, rng.randf_range(-1, 1), 0.22)
+			value = (sin(TAU * 150 * t) * 0.65 + filtered * 0.4) * exp(-u * 7)
+			envelope = minf(t * 500, 1.0)
 		bytes.encode_s16(i*2, int(clampf(value * envelope,-1.0,1.0) * 19000))
 	var sound := AudioStreamWAV.new()
 	sound.format = AudioStreamWAV.FORMAT_16_BITS
