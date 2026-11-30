@@ -51,6 +51,7 @@ func run() -> void:
 			var boundary: Vector2 = game.get_node("Terrain").clearing_half_size
 			for corner in [-boundary,boundary,Vector2(-boundary.x,boundary.y),Vector2(boundary.x,-boundary.y)]:
 				check(Geometry2D.is_point_in_polygon(island.to_local(manager.arena.to_global(corner)),island.terrain.clearing_polygon),"Minigame physics boundary fits visible generated court")
+		check(MinigameArt.has_art(island.scene), "Every current minigame has approved art")
 		if MinigameArt.has_art(island.scene):
 			var terrain := game.get_node("Terrain") as IslandTerrain
 			check(terrain.clearing, "Concept island backdrop is hidden")

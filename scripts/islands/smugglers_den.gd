@@ -40,6 +40,8 @@ var _exposure: float = 0.0
 var _loot: Node2D
 var _cones: Node2D
 var _alarm: float = 0.0
+var _art_time := 0.0
+const ART := "smugglers_den/gameplay_atlas.png"
 
 
 func _setup_game() -> void:
@@ -82,9 +84,11 @@ func _setup_game() -> void:
 
 
 func _game_process(delta: float) -> void:
+	_art_time += delta
 	_alarm = maxf(_alarm - delta, 0.0)
 	for info in _guards:
 		_move_guard(info, delta)
+		(info.node as Node2D).queue_redraw()
 
 	var seen := false
 	for info in _guards:
@@ -97,6 +101,7 @@ func _game_process(delta: float) -> void:
 
 	if not loot_taken and _loot and player.global_position.distance_to(_loot.global_position) < 26.0:
 		loot_taken = true
+		MinigameArt.cue(self, "honey_take")
 		_loot.queue_redraw()
 		refresh_hud()
 		show_message("You grabbed the loot! Sneak back to the rowboat.", 2.0)
@@ -149,6 +154,7 @@ func _blocked(from: Vector2, to: Vector2) -> bool:
 
 func _spotted() -> void:
 	_exposure = 0.0
+	if _alarm <= 0.0: MinigameArt.cue(self, "pirate_alert")
 	_alarm = 0.6
 	times_spotted += 1
 	player.global_position = _start_position
@@ -186,11 +192,9 @@ func _make_crate() -> StaticBody2D:
 	shape.shape = box
 	body.add_child(shape)
 	body.draw.connect(func() -> void:
-		var half := crate_size / 2.0
-		body.draw_rect(Rect2(-half, -half, crate_size, crate_size), Color8(150, 104, 58))
-		body.draw_rect(Rect2(-half, -half, crate_size, crate_size), Color8(90, 60, 30), false, 3.0)
-		body.draw_line(Vector2(-half, -half), Vector2(half, half), Color8(90, 60, 30), 3.0)
-		body.draw_line(Vector2(half, -half), Vector2(-half, half), Color8(90, 60, 30), 3.0))
+		# Painted silhouette fills the same square as the cover collider.
+		var size := crate_size / 0.70
+		MinigameArt.draw_cell(body, ART, 4, Rect2(-size / 2, -size / 2, size, size)))
 	return body
 
 
@@ -229,18 +233,14 @@ func _draw_cones() -> void:
 func _draw_guard(info: Dictionary) -> void:
 	var guard: Node2D = info.node
 	var look := _look_direction(info)
-	guard.draw_circle(Vector2(0, 2), 11.0, Color(0, 0, 0, 0.25))
-	guard.draw_circle(Vector2.ZERO, 10.0, Color8(60, 60, 80))
-	guard.draw_circle(look * 4.0, 6.0, Color8(230, 190, 150))
-	# Red bandana.
-	guard.draw_arc(look * 4.0, 6.0, look.angle() + PI * 0.5, look.angle() + PI * 1.5, 8, Color8(200, 40, 40), 4.0)
+	var frame := (3 if look.x > 0 else 2) if absf(look.x) > absf(look.y) else (0 if look.y >= 0 else 1)
+	var bob := 0.0
+	if not GameWindow.preferences.reduced_motion and info.wait <= 0.0:
+		bob = -absf(sin(_art_time * 10.0)) * 2.0
+	MinigameArt.draw_cell(guard, ART, frame, Rect2(-24, -34 + bob, 48, 48))
+	if _alarm > 0.0 or _exposure > 0.0:
+		MinigameArt.draw_cell(guard, ART, 7, Rect2(-10, -49, 20, 20))
 
 
 func _draw_loot() -> void:
-	var wood := Color8(130, 80, 35)
-	_loot.draw_rect(Rect2(-16, -12, 32, 20), wood)
-	if loot_taken:
-		_loot.draw_rect(Rect2(-17, -26, 34, 8), wood.darkened(0.3))
-	else:
-		_loot.draw_rect(Rect2(-17, -18, 34, 8), wood.darkened(0.3))
-		_loot.draw_rect(Rect2(-4, -12, 8, 8), Color8(250, 210, 60))
+	MinigameArt.draw_cell(_loot, ART, 6 if loot_taken else 5, Rect2(-26, -35, 52, 52))

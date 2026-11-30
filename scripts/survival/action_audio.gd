@@ -79,6 +79,15 @@ static func make(kind: String) -> AudioStreamWAV:
 			value = filtered * 0.8 + sin(TAU * (75 if kind == "shrine_open" else 140) * t) * 0.2
 		elif kind == "compass_found":
 			value = (sin(TAU * 740 * t) + sin(TAU * 1110 * t) * 0.3) * 0.25
+		elif kind == "pirate_alert":
+			value = (sin(TAU * 440 * t) + sin(TAU * 554 * t) * 0.3) * 0.28
+		elif kind in ["powder_blast", "cannon_fire", "cannon_hit"]:
+			filtered = lerpf(filtered, rng.randf_range(-1, 1), 0.18)
+			value = (filtered * 0.7 + sin(TAU * (65 if kind == "cannon_fire" else 95) * t) * 0.4) * exp(-u * 5)
+			envelope = minf(t * 500, 1.0)
+		elif kind in ["fuse_stamp", "water_impact"]:
+			filtered = lerpf(filtered, rng.randf_range(-1, 1), 0.22)
+			value = filtered * 0.65 * exp(-u * 3)
 		bytes.encode_s16(i*2, int(clampf(value * envelope,-1.0,1.0) * 19000))
 	var sound := AudioStreamWAV.new()
 	sound.format = AudioStreamWAV.FORMAT_16_BITS

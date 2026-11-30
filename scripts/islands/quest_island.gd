@@ -11,6 +11,12 @@ const BEACON := Vector2(0, -100)
 const COURT := Rect2(-220, -300, 440, 510)
 var generated_ground := false
 var caption: Label
+const ART := "quest_islands/gameplay_atlas.png"
+var _foundation: Node2D
+var _art_time := 0.0
+var _last_art_frame := -1
+var _last_art_state := -1
+
 
 func _ready() -> void:
 	var land := StaticBody2D.new()
@@ -30,6 +36,11 @@ func _ready() -> void:
 		ground.z_index = -1
 		add_child(ground)
 		ground.build(outline,abs(hash(key_id)),false)
+	_foundation = Node2D.new()
+	_foundation.name = "SanctuaryFoundation"
+	_foundation.z_index = -1
+	add_child(_foundation)
+	_foundation.draw.connect(_draw_foundation)
 	caption = Label.new()
 	caption.position = Vector2(-310, 270) if paradise else Vector2(-310, 210)
 	caption.size = Vector2(620, 120)
@@ -42,6 +53,11 @@ func _ready() -> void:
 	refresh()
 
 func refresh() -> void:
+	var art_state := (int(VoyageState.paradise_quest.get("gate_open", false)) + 2 * int(VoyageState.paradise_quest.get("complete", false))) if paradise else seal_count() + 4 * int(VoyageState.has_key(key_id))
+	if _last_art_state >= 0 and art_state > _last_art_state and _near_local_crew():
+		MinigameArt.cue(self, "shrine_open" if paradise and art_state == 1 else "compass_found")
+	_last_art_state = art_state
+	set_process(paradise and VoyageState.paradise_quest.get("complete", false))
 	if paradise:
 		caption.text = "PARADISE ISLAND\n" + ("Gate open. Space at the beacon to finish your voyage." if VoyageState.paradise_quest.get("gate_open", false) else "Space at gate · Insert carried keys")
 		if VoyageState.paradise_quest.get("complete", false): caption.text = "PARADISE REACHED\nYour beacon welcomes future sailors. Keep exploring!"
@@ -93,6 +109,31 @@ static func key_color(key: String) -> Color:
 	return {"bronze": Color("d89355"), "silver": Color("c6d9e8"), "gold": Color("ffcf55")}.get(key, Color.WHITE)
 
 func _draw() -> void:
+	if paradise:
+		var open := bool(VoyageState.paradise_quest.get("gate_open", false))
+		if not open:
+			MinigameArt.draw_cell(self, ART, 3, Rect2(-90, 158, 180, 90))
+		for i in 3:
+			var key: String = VoyageState.KEY_IDS[i]
+			var at := GATE + Vector2((i - 1) * 44, 32)
+			var inserted := bool(VoyageState.paradise_quest.get(key + "_inserted", false))
+			MinigameArt.draw_cell(self, ART, 1 if inserted else 0, Rect2(at - Vector2(18, 18), Vector2(36, 36)), key_color(key).lightened(0.35))
+		var complete := bool(VoyageState.paradise_quest.get("complete", false))
+		var frame := 5 + MinigameArt.animation_frame(_art_time, 2, 4.0) if complete else 4
+		MinigameArt.draw_cell(self, ART, frame, Rect2(BEACON - Vector2(65, 80), Vector2(130, 130)))
+	else:
+		for i in SEALS.size():
+			MinigameArt.draw_cell(self, ART, 1 if i < seal_count() else 0, Rect2(SEALS[i] - Vector2(48, 48), Vector2(96, 96)), key_color(key_id).lightened(0.4))
+			draw_string_outline(HarborTheme.UI_FONT, SEALS[i] + Vector2(-16, 63), ["I", "II", "III"][i], HORIZONTAL_ALIGNMENT_CENTER, 32, 20, 4, Color("263831"))
+			draw_string(HarborTheme.UI_FONT, SEALS[i] + Vector2(-16, 63), ["I", "II", "III"][i], HORIZONTAL_ALIGNMENT_CENTER, 32, 20, Color("ffedc6"))
+		MinigameArt.draw_cell(self, ART, 2, Rect2(-65, -55, 130, 110))
+		if not VoyageState.has_key(key_id):
+			var item := ItemDatabase.get_item(StringName(key_id + "_key"))
+			if item != null and item.icon != null:
+				draw_texture_rect(item.icon, Rect2(-24, -37, 48, 48), false, Color.WHITE if seal_count() == 3 else Color(0.45, 0.45, 0.45))
+
+
+func _draw_foundation() -> void:
 	var beach := PackedVector2Array()
 	var grass := PackedVector2Array()
 	for i in 48:
@@ -101,31 +142,29 @@ func _draw() -> void:
 		beach.append(point)
 		grass.append(point * 0.84)
 	if not generated_ground:
-		draw_colored_polygon(beach, Color("dcca8b"))
-		draw_colored_polygon(grass, Color("4e9866") if paradise else Color("527b64"))
-	for point in ([] if generated_ground else [Vector2(-460, -220), Vector2(460, -200), Vector2(-430, 320), Vector2(450, 330)]):
-		draw_circle(point, 55, Color("30694e"))
-		draw_circle(point + Vector2(-15, -15), 36, Color("3d8656"))
+		_foundation.draw_colored_polygon(beach, Color("dcca8b"))
+		_foundation.draw_colored_polygon(grass, Color("4e9866") if paradise else Color("527b64"))
 	if paradise:
-		draw_rect(COURT, Color("78ac76"))
-		draw_rect(COURT, Color("647578"), false, 24)
-		draw_rect(Rect2(-80, 190, 160, 42), Color("78ac76") if VoyageState.paradise_quest.get("gate_open", false) else Color("725b48"))
-		for i in 3:
-			var key: String = VoyageState.KEY_IDS[i]
-			var at := GATE + Vector2((i - 1) * 44, 0)
-			draw_circle(at, 14, key_color(key))
-			draw_circle(at, 5, Color("182e32") if not VoyageState.paradise_quest.get(key + "_inserted", false) else Color.WHITE)
-			draw_rect(Rect2(at + Vector2(-3, 2), Vector2(6, 9)), Color("182e32"))
-		draw_circle(BEACON, 38, Color("687879"))
-		draw_circle(BEACON, 24, Color("ffe38a") if VoyageState.paradise_quest.get("complete", false) else Color("30454b"))
+		MinigameArt.draw_tiled_cell(_foundation, ART, 7, COURT, Vector2(64, 64))
+		# Exactly the rectangles used by blocks_path; the entrance stays clear.
+		for wall in [Rect2(-236, -316, 472, 24), Rect2(-236, -316, 24, 542), Rect2(212, -316, 24, 542), Rect2(-236, 198, 156, 28), Rect2(80, 198, 156, 28)]:
+			MinigameArt.draw_tiled_cell(_foundation, "skull_rock/gameplay_atlas.png", 7, wall, Vector2(32, 32))
 	else:
-		for i in SEALS.size():
-			draw_circle(SEALS[i], 40, Color("344c52"))
-			draw_arc(SEALS[i], 33, 0, TAU, 32, key_color(key_id) if i < seal_count() else Color("84918b"), 5)
-			draw_string(ThemeDB.fallback_font, SEALS[i] + Vector2(-10, 8), ["I", "II", "III"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
-		draw_circle(Vector2.ZERO, 55, Color("344c52"))
-		if not VoyageState.has_key(key_id):
-			var color := key_color(key_id) if seal_count() == 3 else Color("7a8582")
-			draw_circle(Vector2(-13, -5), 12, color, false, 5)
-			draw_line(Vector2(-1, -5), Vector2(28, -5), color, 6)
-			draw_line(Vector2(23, -5), Vector2(23, 8), color, 6)
+		MinigameArt.draw_tiled_cell(_foundation, ART, 7, Rect2(-85, -75, 170, 150), Vector2(64, 64))
+
+
+func _near_local_crew() -> bool:
+	var scene := get_tree().current_scene
+	var ship := scene as Ship
+	if ship == null and scene != null: ship = scene.get_node_or_null("Ship") as Ship
+	return ship != null and is_instance_valid(ship.player) and not ship.player.island_challenge and ship.player.global_position.distance_to(global_position) < 1200.0
+
+
+func _process(delta: float) -> void:
+	# Only the completed beacon animates, and only near the local crew.
+	if not _near_local_crew(): return
+	_art_time += delta
+	var frame := MinigameArt.animation_frame(_art_time, 2, 4.0)
+	if frame != _last_art_frame:
+		_last_art_frame = frame
+		queue_redraw()

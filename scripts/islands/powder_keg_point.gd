@@ -32,6 +32,8 @@ var _blown: Array[bool] = []
 var _flash: Array[float] = []    # explosion / stamp effect timer
 var _next_light: float = 1.5
 var _time: float = 0.0
+var _blast_sound_left := 0.0
+const ART := "powder_keg_point/gameplay_atlas.png"
 
 
 func _setup_game() -> void:
@@ -50,6 +52,7 @@ func _setup_game() -> void:
 
 func _game_process(delta: float) -> void:
 	_time += delta
+	_blast_sound_left = maxf(0.0, _blast_sound_left - delta)
 	for i in _kegs.size():
 		_flash[i] = maxf(_flash[i] - delta, 0.0)
 		_kegs[i].queue_redraw()
@@ -94,6 +97,7 @@ func light_random_fuse() -> int:
 		return -1
 	var keg: int = choices[randi() % choices.size()]
 	_fuse[keg] = fuse_seconds
+	MinigameArt.cue(self, "torch_light")
 	return keg
 
 
@@ -107,6 +111,7 @@ func stamp(keg: int) -> void:
 	_fuse[keg] = -1.0
 	_flash[keg] = 0.3
 	stamped_count += 1
+	MinigameArt.cue(self, "fuse_stamp")
 	give_item(reward_item_id, 1)
 	refresh_hud()
 
@@ -116,6 +121,9 @@ func _blow(keg: int) -> void:
 	_blown[keg] = true
 	_flash[keg] = 0.8
 	blasts += 1
+	if _blast_sound_left <= 0.0:
+		MinigameArt.cue(self, "powder_blast")
+		_blast_sound_left = 0.12
 	refresh_hud()
 	if blasts >= max_blasts:
 		lose("Kaboom! Too many kegs blew up.")
@@ -167,31 +175,20 @@ func _get_incomplete_message() -> String:
 func _draw_keg(index: int) -> void:
 	var keg := _kegs[index]
 	if _blown[index]:
-		keg.draw_circle(Vector2(0, 4), 22.0, Color(0.1, 0.08, 0.06, 0.8))
-		for i in 6:
-			var dir := Vector2.from_angle(i * TAU / 6.0 + 0.4)
-			keg.draw_line(dir * 8.0, dir * 20.0, Color8(110, 72, 40), 3.0)
+		MinigameArt.draw_cell(keg, ART, 3, Rect2(-30, -30, 60, 60))
 		if _flash[index] > 0.0:
 			var t := 1.0 - _flash[index] / 0.8
-			keg.draw_circle(Vector2.ZERO, 20.0 + t * 60.0, Color(1.0, 0.55, 0.1, 0.7 * (1.0 - t)))
-			keg.draw_circle(Vector2.ZERO, 10.0 + t * 30.0, Color(1.0, 0.9, 0.4, 0.8 * (1.0 - t)))
+			var frame := 5 if GameWindow.preferences.reduced_motion else 4 + mini(2, int(t * 3))
+			MinigameArt.draw_cell(keg, ART, frame, Rect2(-60, -65, 120, 120), Color(1, 1, 1, 1.0 - t))
 		return
-
-	var wood := Color8(130, 84, 44)
-	keg.draw_rect(Rect2(-14, -22, 28, 30), wood)
-	keg.draw_rect(Rect2(-16, -18, 32, 4), Color8(70, 70, 76))
-	keg.draw_rect(Rect2(-16, 0, 32, 4), Color8(70, 70, 76))
-	keg.draw_circle(Vector2(0, -22), 3.0, Color8(30, 30, 30))
-
-	if _fuse[index] >= 0.0:
-		var left := _fuse[index] / fuse_seconds
-		var tip := Vector2(6.0 + 10.0 * left, -22.0 - 14.0 * left)
-		keg.draw_line(Vector2(0, -22), tip, Color8(60, 50, 40), 2.0)
-		var flicker := 0.7 + 0.3 * sin(_time * 40.0 + index)
-		keg.draw_circle(tip, 5.0 * flicker, Color(1.0, 0.6, 0.1))
-		keg.draw_circle(tip, 2.5, Color(1.0, 1.0, 0.6))
-		if _fuse[index] < 2.0:
-			var pulse := 0.5 + 0.5 * sin(_time * 18.0)
-			keg.draw_arc(Vector2(0, -8), 28.0, 0.0, TAU, 24, Color(1.0, 0.2, 0.1, 0.4 + 0.5 * pulse), 3.0)
+	var lit := _fuse[index] >= 0.0
+	var frame := 1 + MinigameArt.animation_frame(_time + index, 2, 8.0) if lit else 0
+	MinigameArt.draw_cell(keg, ART, frame, Rect2(-26, -40, 52, 52))
+	if lit:
+		# Exact remaining fuse time stays readable without flashing.
+		var bar := Rect2(-20, 15, 40, 4)
+		keg.draw_rect(bar.grow(1), Color("44352d"))
+		bar.size.x *= clampf(_fuse[index] / fuse_seconds, 0, 1)
+		keg.draw_rect(bar, Color("d96647") if _fuse[index] < 2.0 else Color("e3bc64"))
 	if _flash[index] > 0.0:
-		keg.draw_circle(Vector2(0, -24), 12.0 * _flash[index] / 0.3, Color(0.8, 0.8, 0.8, 0.6))
+		MinigameArt.draw_cell(keg, ART, 7, Rect2(-20, -45, 40, 40), Color(1, 1, 1, _flash[index] / 0.3))

@@ -2,7 +2,7 @@ class_name MinigameArt
 extends RefCounted
 ## Shared pixel-art drawing; strips are sampled without creating per-frame textures.
 const ROOT := "res://assets/minigames/"
-const GAMES := ["treasure_island", "crab_cove", "tiki_totems", "parrot_point", "bee_hive_hill", "mosquito_marsh", "turtle_beach", "firefly_hollow", "seagull_roost", "quicksand_flats", "slippery_rocks", "timber_isle", "coconut_squall", "skull_rock", "overgrown_isle"]
+const GAMES := ["treasure_island", "crab_cove", "tiki_totems", "parrot_point", "bee_hive_hill", "mosquito_marsh", "turtle_beach", "firefly_hollow", "seagull_roost", "quicksand_flats", "slippery_rocks", "timber_isle", "coconut_squall", "skull_rock", "overgrown_isle", "smugglers_den", "powder_keg_point", "cannon_cove", "island"]
 static var textures: Dictionary = {}
 static func has_art(scene: String) -> bool:
 	return scene.get_file().get_basename() in GAMES

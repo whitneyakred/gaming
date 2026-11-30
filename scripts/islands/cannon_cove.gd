@@ -57,6 +57,9 @@ var _ball_t: float = 0.0
 var _splashes: Array[Dictionary] = []   # {pos, t}
 var _respawns: Array[float] = []
 var _time: float = 0.0
+var _recoil := 0.0
+var _range_water: Polygon2D
+const ART := "cannon_cove/gameplay_atlas.png"
 
 
 func _setup_game() -> void:
@@ -69,6 +72,7 @@ func _setup_game() -> void:
 		if marker is Node2D:
 			_lanes.append(marker.global_position)
 			_add_raft(marker.global_position)
+	if embedded: _build_target_basin()
 	_sea = Node2D.new()
 	_sea.name = "Rafts"
 	_sea.z_index = 5
@@ -91,6 +95,9 @@ func _add_raft(at: Vector2) -> void:
 
 func _game_process(delta: float) -> void:
 	_time += delta
+	_recoil = maxf(0.0, _recoil - delta)
+	if is_instance_valid(_range_water):
+		(_range_water.material as ShaderMaterial).set_shader_parameter("ocean_time", 0.0 if GameWindow.preferences.reduced_motion else _time)
 	_move_rafts(delta)
 
 	match phase:
@@ -195,6 +202,8 @@ func landing_point(aim: float, power: float) -> Vector2:
 
 
 func fire() -> void:
+	_recoil = 0.2
+	MinigameArt.cue(self, "cannon_fire")
 	_ball_from = _barrel_tip()
 	_ball_to = landing_point(aim_t, power_t)
 	_ball_t = 0.0
@@ -209,6 +218,7 @@ func _land_ball() -> void:
 			raft["sinking"] = 0.0
 			hit = true
 			break
+	MinigameArt.cue(self, "cannon_hit" if hit else "water_impact")
 	if hit:
 		sunk_count += 1
 		give_item(reward_item_id, reward_per_raft)
@@ -253,10 +263,10 @@ func _get_incomplete_message() -> String:
 
 func _draw_cannon() -> void:
 	var dir := aim_direction(aim_t)
-	_cannon.draw_circle(Vector2(-12, 8), 7.0, Color8(90, 60, 35))
-	_cannon.draw_circle(Vector2(12, 8), 7.0, Color8(90, 60, 35))
-	_cannon.draw_line(Vector2.ZERO, dir * 28.0, Color8(40, 40, 46), 12.0)
-	_cannon.draw_circle(Vector2.ZERO, 11.0, Color8(55, 55, 62))
+	var recoil := 0.0 if GameWindow.preferences.reduced_motion else sin(_recoil / 0.2 * PI) * 4.0
+	_cannon.draw_set_transform(-dir * recoil, Vector2.UP.angle_to(dir))
+	MinigameArt.draw_cell(_cannon, ART, 1 if _recoil > 0.1 else 0, Rect2(-30, -38, 60, 60))
+	_cannon.draw_set_transform(Vector2.ZERO)
 	if phase == Phase.AIM or phase == Phase.POWER:
 		# Dotted aim line, longer with more power.
 		var length := lerpf(min_range, max_range, power_t if phase == Phase.POWER else 0.5)
@@ -273,25 +283,47 @@ func _draw_cannon() -> void:
 
 func _draw_sea() -> void:
 	for raft in rafts:
-		var pos: Vector2 = raft["pos"]
+		var pos: Vector2 = _sea.to_local(raft["pos"])
 		var sinking: float = raft["sinking"]
 		var alpha := 1.0 if sinking < 0.0 else clampf(1.0 - sinking / 1.2, 0.0, 1.0)
-		var bob := sin(_time * 3.0 + pos.x * 0.05) * 2.0
+		var bob := 0.0 if GameWindow.preferences.reduced_motion else sin(_time * 3.0 + pos.x * 0.05) * 2.0
 		var at := pos + Vector2(0, bob + maxf(sinking, 0.0) * 10.0)
-		_sea.draw_rect(Rect2(at + Vector2(-26, -12), Vector2(52, 24)), Color(0.55, 0.38, 0.2, alpha))
-		for i in 4:
-			_sea.draw_line(at + Vector2(-26 + i * 13, -12), at + Vector2(-26 + i * 13, 12), Color(0.35, 0.22, 0.1, alpha), 2.0)
-		# Target painted on the sail.
-		_sea.draw_line(at, at + Vector2(0, -34), Color(0.3, 0.2, 0.1, alpha), 3.0)
-		_sea.draw_circle(at + Vector2(0, -26), 10.0, Color(1, 1, 1, alpha))
-		_sea.draw_circle(at + Vector2(0, -26), 6.5, Color(0.85, 0.15, 0.1, alpha))
-		_sea.draw_circle(at + Vector2(0, -26), 3.0, Color(1, 1, 1, alpha))
+		var frame := 2 if sinking < 0.0 else (3 if sinking < 0.5 else 4)
+		MinigameArt.draw_cell(_sea, ART, frame, Rect2(at + Vector2(-36, -40), Vector2(72, 72)), Color(1, 1, 1, alpha))
 	for splash in _splashes:
-		var pos: Vector2 = splash["pos"]
+		var pos: Vector2 = _sea.to_local(splash["pos"])
 		var t: float = splash["t"]
-		_sea.draw_arc(pos, 8.0 + t * 40.0, 0.0, TAU, 20, Color(1, 1, 1, 1.0 - t / 0.7), 3.0)
+		var frame := 6 if t < 0.25 and not GameWindow.preferences.reduced_motion else 7
+		MinigameArt.draw_cell(_sea, ART, frame, Rect2(pos - Vector2(36, 36), Vector2(72, 72)), Color(1, 1, 1, 1.0 - t / 0.7))
 	if phase == Phase.FLYING:
-		var at := _ball_from.lerp(_ball_to, _ball_t)
+		var at := _sea.to_local(_ball_from.lerp(_ball_to, _ball_t))
 		var height := sin(_ball_t * PI) * 90.0
 		_sea.draw_circle(at, 6.0, Color(0, 0, 0, 0.25))
-		_sea.draw_circle(at + Vector2(0, -height), 7.0, Color8(30, 30, 34))
+		# The ball occupies a quarter of its atlas cell.
+		MinigameArt.draw_cell(_sea, ART, 5, Rect2(at + Vector2(-24, -height - 24), Vector2(48, 48)))
+
+
+func _build_target_basin() -> void:
+	# Shallow target pool is presentation-only inside the private minigame.
+	# Reuse the game's ocean surface rather than a painted island backdrop.
+	var top := to_local(_lanes[0]).y - 40.0
+	for lane in _lanes: top = minf(top, to_local(lane).y - 40.0)
+	var left := _cannon.position.x - lane_half_width - 36.0
+	var right := _cannon.position.x + lane_half_width + 36.0
+	var bottom := _cannon.position.y - 38.0
+	var points := PackedVector2Array([Vector2(left + 18, top), Vector2(right - 18, top), Vector2(right, top + 18), Vector2(right, bottom - 18), Vector2(right - 18, bottom), Vector2(left + 18, bottom), Vector2(left, bottom - 18), Vector2(left, top + 18)])
+	var edge := Line2D.new()
+	edge.points = points
+	edge.closed = true
+	edge.width = 8.0
+	edge.default_color = Color("b2aa7b")
+	edge.z_index = -6
+	add_child(edge)
+	_range_water = Polygon2D.new()
+	_range_water.polygon = points
+	_range_water.z_index = -5
+	var surface := ShaderMaterial.new()
+	surface.shader = preload("res://shaders/ocean_surface.gdshader")
+	surface.set_shader_parameter("ocean_texture", preload("res://assets/menus/title_ocean.png"))
+	_range_water.material = surface
+	add_child(_range_water)
