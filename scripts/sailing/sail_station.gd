@@ -4,8 +4,8 @@ extends ShipStation
 const CLOTH := preload("res://assets/props/sail_pixel.tres")
 const STRIPS := 16
 @export_range(1.0, 90.0) var trim_speed_degrees: float = 34.0
-@export var sail_width := 256.0
-@export var reef_heights := PackedFloat32Array([0.0, 22.0, 38.0, 58.0])
+@export var sail_width := 128.0
+@export var reef_heights := PackedFloat32Array([3.0, 11.0, 19.0, 29.0])
 @export_range(0.1, 1.0) var obscured_opacity := 0.4
 var cloth_height := 0.0
 var cloth_opacity := 1.0
@@ -62,7 +62,7 @@ func _draw() -> void:
 	if cloth_height < 0.5:
 		return
 	var width := sail_width / STRIPS
-	var amplitude := (0.6 + 1.8 * speed_ratio()) * minf(cloth_height / 14.0, 1.0)
+	var amplitude := (0.3 + 0.9 * speed_ratio()) * minf(cloth_height / 14.0, 1.0)
 	for i in STRIPS:
 		var u := (i + 0.5) / STRIPS
 		# Ends stay tied; the free hem billows while the straight yard stays fixed.

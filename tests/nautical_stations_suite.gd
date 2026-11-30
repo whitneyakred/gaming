@@ -51,6 +51,8 @@ func run() -> void:
 	ship.anchor_deployed = false
 	anchor._process(0)
 	ship.wind_velocity = Vector2.UP
+	check(sail.sail_width == 128 and sail.reef_heights[3] == 29,"Sail dimensions are halved")
+	check(sail.reef_heights[0] > 0 and sail.reef_heights[0] <= 4,"Furled canvas remains a skinny directional strip")
 	var previous := -1.0
 	for level in 4:
 		ship.set_sail_level(level)
@@ -148,6 +150,10 @@ func run() -> void:
 		await get_tree().create_timer(0.5).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("res://.godot/nautical-validation/ship-polish.png")
+		ship.set_sail_level(0)
+		await get_tree().create_timer(0.7).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("res://.godot/nautical-validation/sail-furled.png")
 		ship.anchor_deployed = true
 		await get_tree().create_timer(0.68).timeout
 		await RenderingServer.frame_post_draw
