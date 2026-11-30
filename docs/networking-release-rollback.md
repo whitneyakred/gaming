@@ -1,5 +1,20 @@
 # Networking playtest release and rollback
 
+## November 29 minigame UI fixes (protocol 25)
+
+- Source: `06c07c3` on `systems-revamp`, pushed to GitHub.
+- Pages: https://2cb7258d.holy-ship.pages.dev
+- Harbor: `f1a22693-e89e-463d-b2b5-b5afb00d5f5d`.
+- Rollback pair: Pages https://e9339029.holy-ship.pages.dev and Harbor
+  `98c44f34-5f27-4542-a571-871f0aa29ae0`.
+
+Ready buttons use green styling across normal/hover/focus/pressed states.
+The shared objective panel wraps text and grows vertically; Treasure Island's
+thermometer sits beside the objective instead of overlapping the timer.
+All 19 minigames passed the integration suite (303 checks); desktop and small
+briefing renders were also checked. Web/Windows exports and live pack/HEAD hash
+verification passed. No gameplay, save or network changes.
+
 ## November 29 visual and water-entry refinements (protocol 25)
 
 - Gameplay source: `c20e022` on `systems-revamp`, pushed to GitHub.
