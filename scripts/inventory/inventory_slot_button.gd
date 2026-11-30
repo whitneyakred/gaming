@@ -126,7 +126,7 @@ func _draw() -> void:
 		draw_rect(bar.grow(1), Color("211c20"))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ratio, bar.size.y)), Color("6cbb72") if ratio > 0.5 else (Color("e6b953") if ratio > 0.25 else Color("d65d50")))
 	if not entry.is_empty() and int(entry.quantity) > 1:
-		draw_string(font, Vector2(size.x - 30, size.y - 10), str(entry.quantity), HORIZONTAL_ALIGNMENT_RIGHT, 20, 15, Color("493329") if parchment_slot else Color("fff1cc"))
+		draw_string(font, Vector2(6, size.y - 10), str(entry.quantity), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 15, Color("493329") if parchment_slot else Color("fff1cc"))
 	if selected and not parchment_slot:
 		draw_line(Vector2(22, size.y - 5), Vector2(size.x - 22, size.y - 5), Color("ffe0a0"), 2)
 

@@ -18,6 +18,8 @@ var storage: ShipInventory
 var active_chest_id: int = 0
 var drops: Dictionary = {}
 var pickup_inside: Dictionary = {}
+# Retry capacity-blocked loot only when the bag changes, not every frame.
+var pickup_blocked_revision: Dictionary[int, int] = {}
 var next_drop_id: int = 1
 var view_revision: int = 0
 var pickup_serial: int = 0
@@ -179,18 +181,22 @@ func _physics_process(_delta: float) -> void:
 func server_pickups() -> void:
 	if not can_handle_items():
 		return
+	for id: int in pickup_blocked_revision.keys():
+		if not drops.has(id): pickup_blocked_revision.erase(id)
 	for id: int in drops.keys():
 		var entry: Dictionary = drops[id]
 		if entry.has("spawn_time") and get_parent() is Ship and get_parent().ocean_fish.shared_time() - float(entry.spawn_time) < 0.8: continue
 		var drop_world: Vector2 = entry.position if entry.get("world", false) else get_parent().to_global(entry.position)
 		if player.global_position.distance_to(drop_world) > pickup_distance:
 			pickup_inside[id] = false
+			pickup_blocked_revision.erase(id)
 			continue
-		if pickup_inside.get(id, false):
+		if pickup_inside.get(id, false) and (not pickup_blocked_revision.has(id) or pickup_blocked_revision[id] == inventory.revision):
 			continue
 		pickup_inside[id] = true
 		var added := inventory.add_items(ItemDatabase.get_item(entry.id), entry.quantity, entry.get("durability", -1))
 		if added == 0:
+			pickup_blocked_revision[id] = inventory.revision
 			continue
 		pickup_serial += 1
 		if not NetworkSession.online or network_id == NetworkSession.local_id:
@@ -199,6 +205,9 @@ func server_pickups() -> void:
 		if entry.quantity == 0:
 			drops.erase(id)
 			pickup_inside.erase(id)
+			pickup_blocked_revision.erase(id)
+		else:
+			pickup_blocked_revision[id] = inventory.revision
 		publish()
 
 func publish() -> void:
