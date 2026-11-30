@@ -1,5 +1,21 @@
 # Networking playtest release and rollback
 
+## November 30 solo-first playtest menu (protocol 25)
+
+- Source: `791cbe0` (game menu), `8f56e80` (website), on `systems-revamp`.
+- Pages: https://fba83c00.holy-ship.pages.dev
+- Harbor: `2b3529b9-ccec-410e-a2d1-0d5ea8577c37`.
+- Rollback pair: Pages https://7c2d8261.holy-ship.pages.dev and Harbor
+  `9feaed06-992f-4ffd-8e62-54b47cd1bab1`.
+
+Play opens a green Solo option before the smaller Multiplayer alpha 0.0.1 entry.
+The website has plain mode-description text and no manual ocean pause button.
+See [flow and validation](playtest-solo-first.md). Passed 70 menu checks, rendered
+menu inspection, desktop/mobile website checks, Reduced Motion behavior, Web and
+Windows exports, and exact live game-pack verification. Live browser host/join via
+the new alpha button and host disconnect passed with no runtime errors. No protocol
+or save changes.
+
 ## November 30 completed island artwork (protocol 25)
 
 - Source: `dda6107` on `systems-revamp`, pushed to GitHub.
