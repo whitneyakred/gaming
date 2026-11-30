@@ -944,7 +944,10 @@ func apply_snapshot(data: Dictionary) -> void:
 	MapState.accept_markers(data.markers)
 	ship.ocean_fish.taken = data.fish_taken.duplicate()
 	ship.ocean_fish.returns = data.fish_returns.duplicate(true)
-	if is_instance_valid(ship.ocean_fish): ship.ocean_fish.synchronize(float(data.get("time", 0.0)))
+	# World reconstruction may take hundreds of ms on join. Preserve packet arrival time
+	# when setting the ambient clock rather than treating rebuild time as network lag.
+	if is_instance_valid(ship.ocean_fish):
+		ship.ocean_fish.synchronize(float(data.get("time", 0.0)) + (Time.get_ticks_msec()-now)/1000.0)
 	ship.survival.restore(data.get("survival", {}))
 	VoyageState.restore_quest(data.get("paradise_quest", {}))
 	ship.get_node("IslandChallenges").locks = data.get("island_locks", {})

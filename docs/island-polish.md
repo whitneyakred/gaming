@@ -6,11 +6,10 @@ minutes. Each berry restores 3 hunger and 3 internal health units (one displayed
 heart). It can heal at full hunger and is not consumed when both stats are full.
 Bushes retain stable island/endpoint IDs, host-authoritative hits and loot,
 existing save/regrowth replication, and bounded prop collision. Existing trees,
-rocks, damage IDs and saved positions are preserved. The inventory icon reuses
-the matching bush sprite; no additional art dependency was introduced.
+rocks, damage IDs and saved positions are preserved. The inventory uses a dedicated rainbow-berry icon; see [visual refinements](visual-refinements.md).
 
-Groundcover samples jittered cells across the whole island rather than fifteen
-clusters, excludes paths and the game court, and keeps the same 650-instance
+Groundcover samples continuous random positions weighted by broad noise patches,
+with minimum spacing to avoid overcrowding. It excludes paths and the game court, and keeps the same 650-instance
 ceiling, one plant MultiMesh and one 18-mote MultiMesh per island. No new network
 updates or per-plant physics nodes are needed for decoration.
 
