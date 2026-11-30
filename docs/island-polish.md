@@ -49,13 +49,15 @@ be published together. There are no new packages, paid services or network chann
 ## Validation
 
 - All 19 standalone minigame behavior tests: zero failures.
-- 303 dev-menu/embedded checks: all 19 briefings, delayed start, rules text,
+- 303 dev-menu/embedded checks (304 with the small-window render check): all 19 briefings, delayed start, rules text,
   gameplay art, cancellation and world return.
 - 76 native three-player network checks passed on the isolated rerun. The first
   concurrent test run missed the school-clock timing threshold on one guest.
 - 370 totem lifecycle/reward checks; 21 native host/guest minigame checks.
 - 3,410 foliage/berry checks, including exact food effects, harvesting, no
   duplicate loot, deterministic generation, regrowth and packet-size limits.
+- 48,169 habitat checks: deterministic distribution, eight populated sectors,
+  land/path/court exclusions, instance budgets and Reduced Motion.
 - 12 generated-world save checks; network smoothing suite passed.
 - Real Chrome WebRTC: direct transport, mobile emulation, mixed relay crew,
   mid-session fallback, blocked paths and silent path loss passed.

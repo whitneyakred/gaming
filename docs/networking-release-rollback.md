@@ -1,5 +1,36 @@
 # Networking playtest release and rollback
 
+## November 29 island art, berry trails and ready screens (protocol 25)
+
+- Gameplay source: `b43ada6` on `systems-revamp`, merged and pushed.
+- Pages deployment: https://504b9423.holy-ship.pages.dev
+- Harbor version: `1a6a56f6-d478-4ea1-934b-bd69b21072cf`.
+- Public game: https://holy-ship.pages.dev/play/
+- Verified previous rollback pair: Pages `ccbc80f5-9800-4e07-9ac4-623d7fb94542`,
+  Harbor `fc876350-750d-445c-ba4f-6495ffe956c6` (source `a624987`, protocol 24).
+
+Includes the four teammate art packs, generated habitats, spaced groundcover,
+axe-harvestable berry bushes at trail endpoints, and a Ready/X instruction menu
+for all 19 minigames. Timber uses current trees; redundant minigame scenery is
+removed. See [implementation and validation](island-polish.md).
+
+Web and Windows release exports passed. Public `/api/health` reports protocol 25.
+The canonical streamed PCK, decompressed by the browser, matches the exported
+file exactly (SHA256 `7d35ff3b966ee5a805e08a3312e34a9f0cd8620f3aba392674c1400e582fed3a`),
+including a successful HEAD check. Both Pages and Harbor assets were published.
+
+Two fresh hardware-accelerated Chrome clients on the public website passed
+host/join, movement, diagnostic download and host departure with no runtime
+errors. The final guest sample showed 30 FPS with both clients running locally,
+33 ms RTT, zero correction distance/drift resets and 0.1 ms prediction replay.
+This is a smoke-test sample, not a browser/mobile frame-rate guarantee. Local
+WebRTC/mobile-emulation/fallback tests, 76 native three-peer checks and 21 native
+host/guest minigame checks also passed. Refresh existing game tabs after release.
+
+Protocol 24 saves remain supported without duplicate starter tools. New berry
+items are not understood by old clients: preserve a pre-upgrade save if testing
+rollback, and roll back the Pages/Harbor pair together.
+
 ## November 27 workbench and smooth walking (protocol 24)
 
 - Gameplay source: `f71c298` on `systems-revamp`; crafting commit `f1d72a7`.
