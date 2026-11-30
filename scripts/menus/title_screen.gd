@@ -46,7 +46,7 @@ func _ready() -> void:
 	_build_floaters()
 	resized.connect(_layout)
 	_layout()
-	if not NetworkSession.status.is_empty(): crew_menu.open()
+	if not NetworkSession.status.is_empty(): crew_menu.open_multiplayer()
 	else: play_button.grab_focus()
 	GameWindow.start_menu_music()
 

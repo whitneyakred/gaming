@@ -1,6 +1,10 @@
 class_name CrewMenu
 extends Control
 signal solo_requested
+var mode_rows: VBoxContainer
+var multiplayer_rows: VBoxContainer
+var play_solo: Button
+var multiplayer_button: Button
 var solo_button: Button
 var secret: LineEdit
 var crew_name: LineEdit
@@ -34,15 +38,18 @@ func _ready() -> void:
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 12)
 	card.add_child(rows)
+	multiplayer_rows = rows
+	_build_mode_picker(card)
 	var heading := HBoxContainer.new()
 	rows.add_child(heading)
-	var caption := HarborTheme.label("CHOOSE YOUR VOYAGE", 28)
+	var caption := HarborTheme.label("MULTIPLAYER", 28)
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(caption)
 	solo_button = HarborTheme.button("Sail Offline", start_solo)
 	heading.add_child(solo_button)
 	solo_button.custom_minimum_size = Vector2(210, 40)
 	solo_button.add_theme_font_size_override("font_size", 17)
+	rows.add_child(HarborTheme.label("Alpha 0.0.1 · Multiplayer is still in testing.", 16))
 	notice = HarborTheme.label("", 16)
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rows.add_child(notice)
@@ -131,13 +138,13 @@ func _ready() -> void:
 	NetworkSession.status_changed.connect(func(text: String): message.text = text)
 	HarborService.changed.connect(refresh_list)
 	tabs.tab_changed.connect(func(index: int):
-		if index == 0 and visible: search_crews())
+		if index == 0 and visible and multiplayer_rows.visible: search_crews())
 	VoyageSaves.changed.connect(refresh_saves)
 	refresh_saves()
 	hide()
 
 func _process(delta: float) -> void:
-	if not visible or tabs.current_tab != 0 or is_instance_valid(password_dialog): return
+	if not visible or not multiplayer_rows.visible or tabs.current_tab != 0 or is_instance_valid(password_dialog): return
 	refresh_clock += delta
 	if refresh_clock >= 30.0:
 		search_crews()
@@ -258,7 +265,44 @@ func search_crews() -> void:
 	if HarborService.busy or NetworkSession.online: return
 	HarborService.browse()
 
+func _build_mode_picker(card: PanelContainer) -> void:
+	mode_rows = VBoxContainer.new()
+	mode_rows.add_theme_constant_override("separation", 16)
+	card.add_child(mode_rows)
+	var heading := HarborTheme.label("CHOOSE YOUR VOYAGE", 28)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mode_rows.add_child(heading)
+	var center := CenterContainer.new()
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mode_rows.add_child(center)
+	var choices := VBoxContainer.new()
+	choices.add_theme_constant_override("separation", 22)
+	center.add_child(choices)
+	var solo := HarborTheme.button("Play Solo", start_solo)
+	solo.positive = true
+	choices.add_child(solo)
+	solo.custom_minimum_size = Vector2(420, 80)
+	solo.add_theme_font_size_override("font_size", 30)
+	play_solo = solo
+	var offline := HarborTheme.label("Offline mode", 17, HarborTheme.MUTED)
+	offline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	choices.add_child(offline)
+	multiplayer_button = HarborTheme.button("Multiplayer alpha 0.0.1", open_multiplayer)
+	choices.add_child(multiplayer_button)
+	multiplayer_button.custom_minimum_size = Vector2(340, 48)
+	multiplayer_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	multiplayer_button.add_theme_font_size_override("font_size", 18)
+	mode_rows.add_child(HarborTheme.button("Back", close))
+
 func open() -> void:
+	multiplayer_rows.hide()
+	mode_rows.show()
+	HarborTheme.reveal(self)
+	play_solo.grab_focus()
+
+func open_multiplayer() -> void:
+	mode_rows.hide()
+	multiplayer_rows.show()
 	HarborTheme.reveal(self)
 	var previous := NetworkSession.status
 	if "disconnected" in previous or "ended" in previous or "timed out" in previous:
@@ -279,7 +323,10 @@ func close() -> void:
 		return
 	if NetworkSession.online and not NetworkSession.world_ready:
 		NetworkSession.leave("Connection cancelled.")
-	hide()
+	if multiplayer_rows.visible:
+		open()
+	else:
+		hide()
 
 func _input(event: InputEvent) -> void:
 	if not visible: return
