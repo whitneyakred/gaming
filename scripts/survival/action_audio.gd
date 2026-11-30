@@ -42,6 +42,14 @@ static func make(kind: String) -> AudioStreamWAV:
 			filtered = lerpf(filtered,rng.randf_range(-1,1),0.7)
 			value = (sin(TAU*1230*t)*0.18+sin(TAU*1870*t)*0.13+filtered*0.75)*exp(-u*(12.0 if kind=="stone_hit" else 5.0))
 			envelope = minf(t*700,1.0)
+		if kind == "torch_light":
+			filtered = lerpf(filtered,rng.randf_range(-1,1),0.18)
+			value = filtered*0.9 + sin(TAU*120*t)*0.12
+		elif kind == "honey_take":
+			value = (sin(TAU*660*t)+sin(TAU*990*t)*0.3)*0.22
+		elif kind == "insect_sting":
+			phase += TAU*lerpf(340,150,u)/sample_rate
+			value = (sin(phase)+sin(phase*3)*0.25)*0.3
 		bytes.encode_s16(i*2, int(clampf(value * envelope,-1.0,1.0) * 19000))
 	var sound := AudioStreamWAV.new()
 	sound.format = AudioStreamWAV.FORMAT_16_BITS

@@ -42,6 +42,7 @@ var _swarm: Node2D
 var _swarm_wait: float = 0.0
 var _lighting: int = -1
 var _time: float = 0.0
+const ART := "mosquito_marsh/gameplay_atlas.png"
 
 
 func _setup_game() -> void:
@@ -104,6 +105,7 @@ func light_torch(index: int) -> void:
 		return
 	lit[index] = true
 	lit_count += 1
+	MinigameArt.cue(self,"torch_light")
 	_lighting = -1
 	light_progress = 0.0
 	refresh_hud()
@@ -141,6 +143,7 @@ func _move_swarm(delta: float) -> void:
 
 func _bite() -> void:
 	bites += 1
+	MinigameArt.cue(self,"insect_sting")
 	_swarm_wait = bite_stun_seconds
 	var away := (swarm_position - player.global_position).normalized()
 	if away == Vector2.ZERO:
@@ -183,28 +186,24 @@ func _get_incomplete_message() -> String:
 
 func _draw_torch(index: int) -> void:
 	var torch := _torches[index]
-	torch.draw_rect(Rect2(-3, -30, 6, 34), Color8(100, 66, 36))
-	torch.draw_rect(Rect2(-6, -36, 12, 8), Color8(70, 50, 30))
+	var frame := 1+MinigameArt.animation_frame(_time+index*0.17,3,7.0) if lit[index] else 0
+	MinigameArt.draw_cell(torch,ART,frame,Rect2(-36,-64,72,72))
 	if lit[index]:
-		var flicker := 0.8 + 0.2 * sin(_time * 22.0 + index)
-		torch.draw_circle(Vector2(0, -44), 9.0 * flicker, Color(1.0, 0.5, 0.1, 0.9))
-		torch.draw_circle(Vector2(0, -46), 5.0 * flicker, Color(1.0, 0.9, 0.4))
-		# Smoke ring shows the safe zone.
-		var drift := fposmod(_time * 0.4 + index * 0.3, 1.0)
-		torch.draw_arc(Vector2.ZERO, smoke_radius * (0.85 + 0.15 * drift), 0.0, TAU, 40, Color(0.85, 0.85, 0.85, 0.35 * (1.0 - drift)), 3.0)
-		torch.draw_circle(Vector2(0, -60 - drift * 30.0), 6.0 + drift * 8.0, Color(0.8, 0.8, 0.8, 0.3 * (1.0 - drift)))
+		# Keep the gameplay smoke boundary readable without a particle system.
+		torch.draw_arc(Vector2.ZERO,smoke_radius,0,TAU,40,Color(0.76,0.84,0.72,0.24),2)
+		for i in 2:
+			var drift := 0.45 if GameWindow.preferences.reduced_motion else fposmod(_time*0.4+index*0.3+i*0.5,1.0)
+			var at := Vector2(sin(index+i)*8,-55-drift*38)
+			var size := 22.0+drift*18.0
+			MinigameArt.draw_cell(torch,ART,6 if drift<0.5 else 7,Rect2(at-Vector2.ONE*size*0.5,Vector2.ONE*size),Color(1,1,1,0.55*(1.0-drift)))
 	elif index == _lighting:
-		var share := clampf(light_progress / light_seconds, 0.0, 1.0)
-		torch.draw_arc(Vector2(0, -44), 12.0, -PI / 2.0, -PI / 2.0 + TAU * share, 24, Color(1.0, 0.7, 0.2), 3.0)
-
+		var share := clampf(light_progress/light_seconds,0,1)
+		torch.draw_arc(Vector2(0,-48),13,-PI/2,-PI/2+TAU*share,24,Color(1,0.77,0.38),3)
 
 func _draw_swarm() -> void:
-	if all_lit():
-		return
+	if all_lit(): return
 	var calm := _swarm_wait > 0.0
-	for i in 16:
-		var angle := i * 2.4 + _time * (3.0 + i % 3)
-		var radius := 6.0 + (i % 5) * 3.0 + sin(_time * 9.0 + i) * 3.0
-		var at := swarm_position + Vector2.from_angle(angle) * radius
-		_swarm.draw_circle(at, 1.8, Color(0.1, 0.1, 0.1, 0.5 if calm else 0.9))
-	_swarm.draw_circle(swarm_position, 20.0, Color(0.2, 0.2, 0.2, 0.12))
+	for i in 8:
+		var turn := 0.0 if GameWindow.preferences.reduced_motion else _time*(3.0+i%3)
+		var at := swarm_position+Vector2.from_angle(i*2.4+turn)*(8.0+(i%4)*5.0)
+		MinigameArt.draw_cell(_swarm,ART,4+MinigameArt.animation_frame(_time+i*0.08,2,14.0),Rect2(at-Vector2(6,6),Vector2(12,12)),Color(1,1,1,0.55 if calm else 1.0))

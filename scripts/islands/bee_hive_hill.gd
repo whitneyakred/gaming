@@ -40,6 +40,7 @@ var _hives: Array[Node2D] = []
 var _trees: Array[Node2D] = []
 var _bees: Node2D
 var _time: float = 0.0
+const ART := "bee_hive_hill/gameplay_atlas.png"
 
 
 func _setup_game() -> void:
@@ -115,6 +116,7 @@ func take_honey(index: int) -> void:
 		return
 	robbed[index] = true
 	honey_count += 1
+	MinigameArt.cue(self,"honey_take")
 	give_item(reward_item_id, 1)
 	var home := _hives[index].global_position
 	swarms.append({"pos": home, "home": home, "wake": wake_seconds, "chase": chase_seconds, "returning": false})
@@ -142,6 +144,7 @@ func _hiding_tree() -> int:
 
 func _sting(swarm: Dictionary) -> void:
 	stings += 1
+	MinigameArt.cue(self,"insect_sting")
 	swarm["returning"] = true
 	refresh_hud()
 	if stings >= max_stings:
@@ -180,32 +183,22 @@ func _get_incomplete_message() -> String:
 
 func _draw_hive(index: int) -> void:
 	var hive := _hives[index]
-	hive.draw_rect(Rect2(-3, -6, 6, 20), Color8(100, 66, 36))
-	var gold := Color8(230, 180, 60) if not robbed[index] else Color8(170, 140, 80)
-	for i in 4:
-		var w := 22.0 - absf(i - 1.5) * 5.0
-		hive.draw_rect(Rect2(-w / 2.0, -38 + i * 8, w, 8), gold if i % 2 == 0 else gold.darkened(0.25))
-	hive.draw_circle(Vector2(0, -16), 3.5, Color8(40, 30, 20))
+	MinigameArt.draw_cell(hive,ART,1 if robbed[index] else 0,Rect2(-32,-52,64,64))
 	if not robbed[index]:
 		for i in 3:
-			var at := Vector2.from_angle(_time * 3.0 + i * 2.1) * 18.0 + Vector2(0, -24)
-			hive.draw_circle(at, 2.0, Color8(40, 30, 10))
-
+			var turn := 0.0 if GameWindow.preferences.reduced_motion else _time*2.0
+			var at := Vector2.from_angle(turn+i*2.1)*22.0+Vector2(0,-24)
+			MinigameArt.draw_cell(hive,ART,4+MinigameArt.animation_frame(_time+i*0.1,4),Rect2(at-Vector2(6,6),Vector2(12,12)))
 
 func _draw_bees() -> void:
-	# While you hide, leaves cover you so it looks like you're behind the tree.
 	var tree := _hiding_tree()
 	if tree >= 0:
-		var at := _trees[tree].global_position
-		var leaves := Color8(58, 120, 56)
-		_bees.draw_circle(at + Vector2(0, -24), 22.0, Color(leaves, 0.7))
-		_bees.draw_circle(at + Vector2(-12, -14), 13.0, Color(leaves.lightened(0.1), 0.7))
-		_bees.draw_circle(at + Vector2(12, -14), 13.0, Color(leaves.darkened(0.1), 0.7))
+		_bees.draw_arc(_trees[tree].global_position,22,0,TAU,24,Color(0.7,0.86,0.58,0.65),2)
 	for swarm in swarms:
 		var pos: Vector2 = swarm["pos"]
 		var waking := float(swarm["wake"]) > 0.0
 		for i in 9:
-			var angle := i * 2.4 + _time * (8.0 if not waking else 4.0)
-			var at := pos + Vector2.from_angle(angle) * (6.0 + (i % 3) * 4.0)
-			_bees.draw_circle(at, 2.5, Color8(240, 200, 40))
-			_bees.draw_line(at + Vector2(-1.5, 0), at + Vector2(1.5, 0), Color8(30, 25, 10), 1.5)
+			var turn := 0.0 if GameWindow.preferences.reduced_motion else _time*(5.0 if not waking else 2.0)
+			var at := pos+Vector2.from_angle(i*2.4+turn)*(8.0+(i%3)*6.0)
+			var tint := Color(1,1,1,0.6 if swarm.returning else 1.0)
+			MinigameArt.draw_cell(_bees,ART,4+MinigameArt.animation_frame(_time+i*0.07,4),Rect2(at-Vector2(6,6),Vector2(12,12)),tint)
