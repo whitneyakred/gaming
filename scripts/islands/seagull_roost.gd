@@ -36,6 +36,9 @@ var gulls: Array[Dictionary] = []
 var _rack: Node2D
 var _sky: Node2D
 var _next_spawn: float = 1.2
+var _feather_left := 0.0
+var _feather_position := Vector2.ZERO
+const ART := "seagull_roost/gameplay_atlas.png"
 
 
 func _setup_game() -> void:
@@ -52,6 +55,7 @@ func _setup_game() -> void:
 
 
 func _game_process(delta: float) -> void:
+	_feather_left = maxf(0.0, _feather_left - delta)
 	var progress := 1.0 - time_remaining / time_limit_seconds if has_time_limit() else 0.0
 	if not rack_safe:
 		_next_spawn -= delta
@@ -105,6 +109,10 @@ func spawn_gull() -> int:
 
 func shoo(index: int) -> void:
 	var gull := gulls[index]
+	if gull["fleeing"]: return
+	MinigameArt.cue(self, "gull_shoo")
+	_feather_position = gull["pos"]
+	_feather_left = 0.35
 	var pos: Vector2 = gull["pos"]
 	var away := (pos - player.global_position).normalized()
 	if away == Vector2.ZERO:
@@ -176,30 +184,21 @@ func _get_incomplete_message() -> String:
 
 
 func _draw_rack() -> void:
-	var wood := Color8(120, 80, 45)
-	_rack.draw_rect(Rect2(-60, -40, 6, 46), wood)
-	_rack.draw_rect(Rect2(54, -40, 6, 46), wood)
-	_rack.draw_line(Vector2(-60, -36), Vector2(60, -36), Color8(170, 140, 90), 3.0)
+	MinigameArt.draw_cell(_rack, ART, 0, Rect2(-76, -58, 152, 76))
 	for i in fish_left:
-		var x := -48.0 + i * (96.0 / maxf(fish_on_rack - 1, 1))
-		_rack.draw_line(Vector2(x, -36), Vector2(x, -30), Color8(170, 140, 90), 1.0)
-		_rack.draw_set_transform(Vector2(x, -22), 0.0, Vector2(0.55, 1.0))
-		_rack.draw_circle(Vector2.ZERO, 8.0, Color8(196, 150, 96))
-		_rack.draw_set_transform(Vector2.ZERO)
-		_rack.draw_colored_polygon(PackedVector2Array([Vector2(x, -15), Vector2(x - 5, -9), Vector2(x + 5, -9)]), Color8(170, 120, 70))
-
+		var x := -45.0 + i * (90.0 / maxf(fish_on_rack - 1, 1))
+		MinigameArt.draw_cell(_rack, ART, 1, Rect2(x - 8, -38, 16, 32))
 
 func _draw_gulls() -> void:
 	for gull in gulls:
 		var pos: Vector2 = gull["pos"]
-		var flap := sin(float(gull["flap"])) * 7.0
-		var body := Color(0.96, 0.96, 0.96)
-		var wing := Color(0.75, 0.78, 0.82)
-		_sky.draw_circle(pos + Vector2(4, 22), 7.0, Color(0, 0, 0, 0.18))
-		_sky.draw_line(pos, pos + Vector2(-18, -6 - flap), wing, 4.0)
-		_sky.draw_line(pos, pos + Vector2(18, -6 - flap), wing, 4.0)
-		_sky.draw_circle(pos, 7.0, body)
-		_sky.draw_circle(pos + Vector2(0, -6), 4.5, body)
-		_sky.draw_line(pos + Vector2(0, -9), pos + Vector2(0, -14), Color(1.0, 0.75, 0.1), 2.5)
+		var direction: Vector2 = gull["vel"] if gull["fleeing"] else _rack.global_position - pos
+		_sky.draw_circle(pos + Vector2(4, 22), 7, Color(0, 0, 0, 0.18))
+		_sky.draw_set_transform(pos, direction.angle() + PI / 2)
+		MinigameArt.draw_cell(_sky, ART, 4 + MinigameArt.animation_frame(float(gull["flap"]), 4, 1.0), Rect2(-24, -24, 48, 48))
 		if gull["carrying"]:
-			_sky.draw_circle(pos + Vector2(0, 9), 4.0, Color8(196, 150, 96))
+			MinigameArt.draw_cell(_sky, ART, 1, Rect2(-7, 2, 14, 22))
+		_sky.draw_set_transform(Vector2.ZERO)
+	if _feather_left > 0:
+		MinigameArt.draw_cell(_sky, ART, 2 if _feather_left > 0.18 or GameWindow.preferences.reduced_motion else 3,
+				Rect2(_feather_position - Vector2(16, 16), Vector2(32, 32)), Color(1, 1, 1, _feather_left / 0.35))

@@ -1,5 +1,6 @@
 class_name SlipperyRocks
 extends IslandGame
+const ART := "slippery_rocks/gameplay_atlas.png"
 
 ## Slippery Rocks: an ice-slide puzzle on wet, slimy rock.
 ## Walk onto the mat at the bottom of the rock shelf and press E to step on.
@@ -144,6 +145,7 @@ func slide(direction: Vector2i) -> Vector2i:
 		show_message("Thud!", 0.3)
 		return target
 	moves += 1
+	MinigameArt.cue(self, "net_swish")
 	var cells := (target - player_cell).length()
 	player_cell = target
 	_sliding = true
@@ -171,6 +173,7 @@ func restart() -> void:
 
 func _open_chest() -> void:
 	chest_opened = true
+	MinigameArt.cue(self, "honey_take")
 	var bragging := "In just %d moves!" % moves if moves <= par_moves else ""
 	give_treasure("You opened the chest! %s" % bragging)
 	_step_off()
@@ -216,18 +219,11 @@ func _draw_shelf() -> void:
 	for c in columns:
 		for r in rows:
 			var rect := Rect2(o + Vector2(c, r) * cell_size, Vector2.ONE * cell_size).grow(-1.5)
-			var wet := 0.06 * sin(_time * 1.5 + c * 0.9 + r * 1.3)
-			_shelf.draw_rect(rect, Color8(96, 132, 140).lightened(wet + (0.05 if (c + r) % 2 == 0 else 0.0)))
-	# Mat.
+			MinigameArt.draw_cell(_shelf, ART, MinigameArt.animation_frame(_time + c * 0.3 + r * 0.2, 4, 2.0), rect)
 	var mat := _shelf.to_local(cell_center(mat_cell()))
-	_shelf.draw_rect(Rect2(mat - Vector2(cell_size, cell_size) * 0.45, Vector2(cell_size, cell_size) * 0.9), Color8(150, 110, 70))
-	_shelf.draw_rect(Rect2(mat - Vector2(cell_size, cell_size) * 0.45, Vector2(cell_size, cell_size) * 0.9), Color8(110, 76, 44), false, 3.0)
+	MinigameArt.draw_cell(_shelf, ART, 5, Rect2(mat - Vector2.ONE * cell_size * 0.5, Vector2.ONE * cell_size))
 	for boulder in boulders:
 		var at := _shelf.to_local(cell_center(boulder))
-		_shelf.draw_circle(at + Vector2(2, 4), cell_size * 0.42, Color(0, 0, 0, 0.25))
-		_shelf.draw_circle(at, cell_size * 0.42, Color8(120, 116, 110))
-		_shelf.draw_circle(at + Vector2(-6, -6), cell_size * 0.18, Color8(150, 146, 140))
+		MinigameArt.draw_cell(_shelf, ART, 4, Rect2(at - Vector2.ONE * cell_size * 0.5, Vector2.ONE * cell_size))
 	var chest := _shelf.to_local(cell_center(chest_cell))
-	_shelf.draw_rect(Rect2(chest + Vector2(-15, -9), Vector2(30, 20)), Color8(150, 90, 40))
-	_shelf.draw_rect(Rect2(chest + Vector2(-15, -15), Vector2(30, 7)), Color8(80, 50, 20) if chest_opened else Color8(120, 70, 30))
-	_shelf.draw_rect(Rect2(chest + Vector2(-3, -7), Vector2(6, 6)), Color8(230, 200, 80))
+	MinigameArt.draw_cell(_shelf, ART, 7 if chest_opened else 6, Rect2(chest - Vector2(23, 28), Vector2(46, 46)))

@@ -1,5 +1,6 @@
 class_name QuicksandFlats
 extends IslandGame
+const ART := "quicksand_flats/gameplay_atlas.png"
 
 ## Quicksand Flats: find the hidden safe path to the stranded chest.
 ## The flats are a grid of sand squares, and most of them are quicksand. One
@@ -148,6 +149,7 @@ func _deep_in_cell(point: Vector2, cell: Vector2i) -> bool:
 func _sink(cell: Vector2i) -> void:
 	_revealed[cell] = true
 	sink_count += 1
+	MinigameArt.cue(self, "sand_sink")
 	_sinking = 0.6
 	player.global_position = entry_point()
 	player.velocity = Vector2.ZERO
@@ -157,6 +159,7 @@ func _sink(cell: Vector2i) -> void:
 
 func _open_chest() -> void:
 	chest_found = true
+	MinigameArt.cue(self, "honey_take")
 	# Show the whole path so the way back is easy.
 	for cell in path:
 		_revealed[cell] = true
@@ -191,29 +194,14 @@ func _draw_flats() -> void:
 		for r in rows:
 			var cell := Vector2i(c, r)
 			var rect := Rect2(o + Vector2(cell) * cell_size, Vector2.ONE * cell_size).grow(-2.0)
-			var shade := 0.04 * sin(c * 1.7 + r * 2.3)
-			_flats.draw_rect(rect, Color8(196, 172, 116).lightened(shade))
-			if not _revealed.has(cell):
-				continue
-			if _firm.has(cell):
-				_flats.draw_rect(rect, Color8(150, 126, 84))
-				var mid := rect.get_center()
-				_flats.draw_circle(mid + Vector2(-6, 6), 4.0, Color8(110, 90, 60))
-				_flats.draw_circle(mid + Vector2(6, -6), 4.0, Color8(110, 90, 60))
-			else:
-				var swirl := _time * 2.0 + c + r
-				_flats.draw_rect(rect, Color8(140, 108, 60))
-				_flats.draw_arc(rect.get_center(), cell_size * 0.3, swirl, swirl + PI * 1.4, 16, Color8(100, 74, 40), 3.0)
-				_flats.draw_arc(rect.get_center(), cell_size * 0.15, -swirl, -swirl + PI * 1.4, 12, Color8(100, 74, 40), 2.0)
-	# Stepping stone marker.
-	var start := _flats.to_local(cell_center(path[0]))
-	_flats.draw_circle(start + Vector2(0, cell_size * 0.5), 7.0, Color8(240, 230, 200))
-	# Chest.
+			var frame := 0
+			if _revealed.has(cell):
+				frame = 1 if _firm.has(cell) else 2 + MinigameArt.animation_frame(_time + c + r, 2, 3.0)
+			MinigameArt.draw_cell(_flats, ART, frame, rect)
+	var start := _flats.to_local(cell_center(path[0])) + Vector2(0, cell_size * 0.5)
+	MinigameArt.draw_cell(_flats, ART, 4, Rect2(start - Vector2(12, 10), Vector2(24, 20)))
 	var chest := _flats.to_local(cell_center(path.back()))
-	var lid := Color8(120, 70, 30) if not chest_found else Color8(80, 50, 20)
-	_flats.draw_rect(Rect2(chest + Vector2(-14, -8), Vector2(28, 18)), Color8(150, 90, 40))
-	_flats.draw_rect(Rect2(chest + Vector2(-14, -14), Vector2(28, 7)), lid)
-	_flats.draw_rect(Rect2(chest + Vector2(-3, -6), Vector2(6, 6)), Color8(230, 200, 80))
+	MinigameArt.draw_cell(_flats, ART, 6 if chest_found else 5, Rect2(chest - Vector2(22, 26), Vector2(44, 44)))
 	# Reeds.
 	var reed := Color8(90, 120, 60)
 	_flats.draw_rect(Rect2(o.x - t, o.y - t, t, size.y + t), reed)
@@ -221,4 +209,4 @@ func _draw_flats() -> void:
 	_flats.draw_rect(Rect2(o.x - t, o.y - t, size.x + t * 2.0, t), reed)
 	if _sinking > 0.0 and player:
 		var at := _flats.to_local(player.global_position)
-		_flats.draw_arc(at, 20.0 * (1.0 - _sinking), 0.0, TAU, 16, Color(1, 1, 1, _sinking), 2.0)
+		MinigameArt.draw_cell(_flats, ART, 7, Rect2(at - Vector2(20, 20), Vector2(40, 40)), Color(1, 1, 1, _sinking / 0.6))
