@@ -29,13 +29,16 @@ func run() -> void:
 		check(not ground.trails.is_empty() and ground.trails.size()<=3,"Bounded exploration routes")
 		check(ground.cover.locations.size()>60 and ground.cover.locations.size()<=IslandHabitat.MAX_COVER,"Distributed cover has a bounded population")
 		check(ground.cover.get_child_count()==1,"Cover uses one batch and one ambient batch, no per-plant nodes")
+		var old_grid_rows := 0
 		var sectors := PackedInt32Array([0,0,0,0,0,0,0,0])
 		for point in ground.cover.locations:
+			if absf(fposmod(point.x+2400.0+52.5,105.0)-52.5)<=21: old_grid_rows += 1
 			sectors[posmod(int(floor(point.angle()/TAU*8)),8)] += 1
 			check(Geometry2D.is_point_in_polygon(point,island.coast_points),"Ground cover stays on land")
 			check(not Geometry2D.is_point_in_polygon(point,ground.clearing_polygon),"Game court stays clear")
 			check(IslandHabitat.trail_distance(point,ground.trails)>=62,"Paths stay readable")
-		for count in sectors: check(count >= 8,"Every island sector has groundcover: %s %s" % [island.name,str(sectors)])
+		check(old_grid_rows < ground.cover.locations.size()*0.65,"Groundcover no longer lines up with the old grid")
+		check(Array(sectors).filter(func(count): return count>3).size()>=6,"Cover spans the island while allowing open sectors")
 		for trail in ground.trails:
 			check(trail[0]==Vector2.ZERO,"Paths connect at the game clearing")
 			for point in trail: check(Geometry2D.is_point_in_polygon(point,island.coast_points),"Routes stay on the island")

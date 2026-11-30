@@ -19,23 +19,30 @@ func build(coast: PackedVector2Array, court: PackedVector2Array, trails: Array[P
 	var habitat := IslandHabitat.biome(seed_value)
 	var target_count: int = [650,480,290,570,420][habitat]
 	locations.clear()
-	# Jittered cells cover the entire shore instead of concentrating around clusters.
-	var candidates: Array[Vector2] = []
-	for y in range(-2400,2401,105):
-		for x in range(-2400,2401,105):
-			candidates.append(Vector2(x,y)+Vector2(rng.randf_range(-20,20),rng.randf_range(-20,20)))
-	for i in range(candidates.size()-1,0,-1):
-		var j := rng.randi_range(0,i)
-		var swap := candidates[i]
-		candidates[i] = candidates[j]
-		candidates[j] = swap
+	# Random continuous positions plus broad noise patches avoid rows and uniform density.
+	var density := FastNoiseLite.new()
+	density.seed = seed_value
+	density.frequency = 0.0025
+	density.fractal_octaves = 2
+	var occupied := {}
 	var sprites: Array[Dictionary] = []
-	for candidate in candidates:
+	for attempt in 8000:
 		if sprites.size() >= target_count: break
-		var point := candidate.snapped(Vector2(3,3))
+		var point := Vector2(rng.randf_range(-2400,2400),rng.randf_range(-2400,2400)).snapped(Vector2(3,3))
+		var richness := smoothstep(-0.35,0.35,density.get_noise_2dv(point))
+		if rng.randf() > 0.03+0.85*richness*richness: continue
 		if not Geometry2D.is_point_in_polygon(point+point.normalized()*145,coast): continue
 		if Geometry2D.is_point_in_polygon(point,court): continue
 		if IslandHabitat.trail_distance(point,trails)<62: continue
+		var cell := Vector2i((point/48.0).floor())
+		var crowded := false
+		for y in range(cell.y-1,cell.y+2):
+			for x in range(cell.x-1,cell.x+2):
+				for other: Vector2 in occupied.get(Vector2i(x,y),[]):
+					if point.distance_squared_to(other)<48.0*48.0: crowded = true
+		if crowded: continue
+		if not occupied.has(cell): occupied[cell] = []
+		occupied[cell].append(point)
 		var kind: int = IslandHabitat.COVER[habitat][rng.randi_range(0,4)]
 		sprites.append({"point":point,"kind":kind,"size":rng.randf_range(44,94),"phase":rng.randf(),"tone":rng.randf_range(0.88,1.08)})
 		locations.append(point)
