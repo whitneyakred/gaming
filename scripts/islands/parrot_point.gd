@@ -30,6 +30,7 @@ var _parrot: Node2D
 var _speech: Label
 var _time: float = 0.0
 var _squawk: float = 0.0
+var _angry := false
 
 
 func _setup_game() -> void:
@@ -48,11 +49,17 @@ func _setup_game() -> void:
 	_speech.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_speech.add_theme_color_override("font_color", Color8(40, 30, 20))
 	_speech.add_theme_font_size_override("font_size", 16)
-	var bubble := StyleBoxFlat.new()
-	bubble.bg_color = Color(1, 1, 1, 0.9)
-	bubble.set_corner_radius_all(8)
-	bubble.set_content_margin_all(4)
+	_speech.add_theme_constant_override("outline_size", 0)
+	_speech.add_theme_constant_override("shadow_outline_size", 0)
+	_speech.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	var bubble := StyleBoxTexture.new()
+	bubble.texture = MinigameArt.texture("parrot_point_island/4_ui_and_icons/speech_bubble_scroll_9slice.png")
+	for side in [SIDE_LEFT,SIDE_RIGHT]: bubble.set_texture_margin(side,8)
+	bubble.set_texture_margin(SIDE_TOP,6)
+	bubble.set_texture_margin(SIDE_BOTTOM,13)
+	bubble.set_content_margin_all(12)
 	_speech.add_theme_stylebox_override("normal", bubble)
+	_speech.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_parrot.add_child(_speech)
 	_new_order()
 
@@ -61,6 +68,7 @@ func _game_process(delta: float) -> void:
 	_time += delta
 	_squawk = maxf(_squawk - delta, 0.0)
 	_parrot.queue_redraw()
+	_speech.visible = orders_done >= orders_needed
 	if orders_done >= orders_needed:
 		set_prompt("")
 		return
@@ -82,7 +90,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var bush := _nearest_bush()
 	if bush:
-		give_item(bush.fruit_id, 1)
+		if give_item(bush.fruit_id, 1): bush.picked()
 		refresh_hud()
 
 
@@ -99,13 +107,16 @@ func _deliver() -> void:
 	if handed == 0:
 		add_time(-wrong_penalty_seconds)
 		_squawk = 0.6
+		_angry = true
 		show_message("SQUAWK! That's not what I asked for! (-%ds)" % int(wrong_penalty_seconds), 1.4)
 		return
 	_squawk = 0.4
+	_angry = false
 	if _remaining() == 0:
 		orders_done += 1
 		if orders_done >= orders_needed:
-			_speech.text = "Squawk! Follow me!"
+			_speech.text = "Fresh water found!"
+			MinigameArt.sprite(get_node("World"), "parrot_point_island/5_props/freshwater_spring_3f_64x48.png", Vector2(315,-293), 3, true)
 			refresh_hud()
 			give_item(reward_item_id, reward_amount)
 			show_message("The parrot leads you to a freshwater spring!", 2.0)
@@ -185,17 +196,20 @@ func _get_incomplete_message() -> String:
 
 
 func _draw_parrot() -> void:
-	# Perch.
-	_parrot.draw_rect(Rect2(-4, -30, 8, 34), Color8(110, 75, 45))
-	_parrot.draw_rect(Rect2(-22, -34, 44, 6), Color8(110, 75, 45))
-	var bob := sin(_time * 3.0) * 2.0 - (6.0 if _squawk > 0.0 else 0.0)
-	var body := Vector2(0, -52 + bob)
-	_parrot.draw_circle(body, 13.0, Color8(220, 40, 40))
-	_parrot.draw_rect(Rect2(body + Vector2(-6, 6), Vector2(12, 18)), Color8(40, 110, 220))
-	_parrot.draw_circle(body + Vector2(0, -14), 9.0, Color8(230, 50, 45))
-	_parrot.draw_circle(body + Vector2(3, -16), 2.5, Color.WHITE)
-	_parrot.draw_circle(body + Vector2(3.5, -16), 1.2, Color.BLACK)
-	var beak_open := 4.0 if _squawk > 0.0 else 0.0
-	_parrot.draw_colored_polygon(PackedVector2Array([
-		body + Vector2(7, -16), body + Vector2(16, -12 + beak_open * 0.5), body + Vector2(7, -9 + beak_open),
-	]), Color8(250, 200, 60))
+	MinigameArt.draw(_parrot, "parrot_point_island/2_parrot/parrot_perch_driftwood_52x50.png", Vector2(-30,-57.5))
+	var state := "idle"
+	if _squawk > 0: state = "angry" if _angry else "squawk"
+	if orders_done >= orders_needed: state = "happy"
+	MinigameArt.draw(_parrot, "parrot_point_island/2_parrot/parrot_%s_2f_32x46.png" % state, Vector2(-5,-80), 1.25, 2, int(_time*6))
+	if orders_done < orders_needed:
+		var fruits: Array[StringName] = []
+		for fruit in order:
+			if order[fruit] > 0: fruits.append(fruit)
+		var count := clampi(fruits.size(),1,3)
+		var origin := Vector2(-30,-145)
+		var prefix := "parrot_point_island/4_ui_and_icons/"
+		MinigameArt.draw(_parrot, prefix+"speech_bubble_scroll_%dslot.png" % count, origin, 2.0)
+		for i in mini(3,fruits.size()):
+			var slot := origin + Vector2(9+i*20,6)*2
+			MinigameArt.draw(_parrot,prefix+"order_icon_%s_11x11.png" % fruits[i],slot+Vector2(10,10),2.0)
+			MinigameArt.draw(_parrot,prefix+"digit_%d_3x5.png" % mini(9,order[fruits[i]]),slot+Vector2(4,4),2.0)

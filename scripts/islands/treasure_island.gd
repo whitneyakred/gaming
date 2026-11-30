@@ -34,6 +34,7 @@ var treasure_found: bool = false
 
 var _heat_index: int = -1
 var _dig_cooldown: float = 0.0
+var _heat_icon: TextureRect
 var _dig_marks: Node2D
 
 
@@ -46,6 +47,14 @@ func _setup_game() -> void:
 	assert(not spots.is_empty(), "TreasureIsland needs Marker2D children under TreasureSpots.")
 	if not spots.is_empty():
 		treasure_position = (spots.pick_random() as Node2D).global_position
+	if hud:
+		_heat_icon = TextureRect.new()
+		_heat_icon.position = Vector2(16,100)
+		_heat_icon.size = Vector2(28,44)
+		_heat_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_heat_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_heat_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.add_child(_heat_icon)
 	_update_heat()
 
 
@@ -79,6 +88,7 @@ func dig() -> void:
 
 func _on_treasure_found() -> void:
 	treasure_found = true
+	if _heat_icon: _heat_icon.hide()
 	_spawn_chest(treasure_position)
 	if hud:
 		hud.set_objective_color(FOUND_COLOR)
@@ -111,36 +121,21 @@ func _update_heat() -> void:
 	if index == _heat_index:
 		return
 	_heat_index = index
+	if _heat_icon:
+		var atlas := AtlasTexture.new()
+		atlas.atlas = MinigameArt.texture("treasure_island/3_gameplay/heat_all_6f_14x22.png")
+		atlas.region = Rect2(index*14,0,14,22)
+		_heat_icon.texture = atlas
 	if hud:
 		hud.set_objective_color(HEAT_LEVELS[index][2])
 	refresh_hud()
 
 func _add_dig_mark(at: Vector2) -> void:
-	var hole := Polygon2D.new()
-	var points := PackedVector2Array()
-	for i in 12:
-		var a := TAU * i / 12.0
-		points.append(Vector2(cos(a) * 11.0, sin(a) * 6.0))
-	hole.polygon = points
-	hole.color = Color(0.36, 0.25, 0.17, 0.85)
-	hole.position = at
-	(_dig_marks if _dig_marks else self).add_child(hole)
-
+	var parent := _dig_marks if _dig_marks else self
+	MinigameArt.sprite(parent, "treasure_island/3_gameplay/dig_hole_sand_1.png", parent.to_local(at))
+	var burst := MinigameArt.sprite(parent, "treasure_island/3_gameplay/dig_burst_sand_4f_28x24.png", parent.to_local(at), 4)
+	get_tree().create_timer(0.45).timeout.connect(burst.queue_free)
 
 func _spawn_chest(at: Vector2) -> void:
-	var chest := Node2D.new()
-	chest.position = at
-	var base := Polygon2D.new()
-	base.polygon = PackedVector2Array([Vector2(-14, -18), Vector2(14, -18), Vector2(14, 0), Vector2(-14, 0)])
-	base.color = Color(0.55, 0.33, 0.14)
-	var lid := Polygon2D.new()
-	lid.polygon = PackedVector2Array([Vector2(-15, -26), Vector2(15, -26), Vector2(14, -18), Vector2(-14, -18)])
-	lid.color = Color(0.42, 0.24, 0.1)
-	var gold := Polygon2D.new()
-	gold.polygon = PackedVector2Array([Vector2(-3, -21), Vector2(3, -21), Vector2(3, -13), Vector2(-3, -13)])
-	gold.color = FOUND_COLOR
-	chest.add_child(base)
-	chest.add_child(lid)
-	chest.add_child(gold)
-	var world := get_node_or_null(^"World")
-	(world if world else self).add_child(chest)
+	var world := get_node("World") as Node2D
+	MinigameArt.sprite(world, "treasure_island/3_gameplay/chest_open_4f_26x26.png", world.to_local(at) + Vector2(0,-12), 4)

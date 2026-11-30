@@ -1,0 +1,88 @@
+# Island artwork and test shortcuts
+
+Current presentation: [generated island habitats](island-habitats.md). Complete island paintings are concepts/standalone resources; voyage minigames overlay only gameplay sprites on the generated clearing.
+
+The November 29 artwork integration covers Treasure Island, Crab Cove, Tiki Totems,
+and Parrot Point. The original teammate packs are retained under `assets/minigames/`;
+their README files describe the assets, rather than defining project instructions.
+No new dependencies were added and no source images were altered.
+
+## Testing in Godot
+
+1. Click **Run Project** (F6 runs only the current scene; use F5 for the project).
+2. Start a solo voyage, or host a co-op voyage.
+3. Click **Dev tools**, scroll to **Play minigame | art status**, and click the
+   minigame's name. `[new art]` identifies these four packs; `[review art]` identifies
+   the other games. Names describe the game, rather than the generated island number.
+4. Click **Leave** to return. The shortcut can replay a completed totem immediately.
+
+The shortcuts use the normal totem reservation, isolated inventory, completion,
+reward and return paths. They are host/solo only, bring the crew aboard before
+teleporting, and cannot interrupt an occupied challenge. They bypass a completed
+island's five-minute cooldown for testing, and successful runs still award normal
+supplies. Use a test voyage if you do not want those rewards in a saved voyage.
+
+If Dev tools is hidden, open `scenes/ship.tscn`, select **Ship** in the **Scene**
+dock, and enable **Developer Tools Enabled** in the **Inspector**.
+
+## Connected assets
+
+| Game | Integration |
+|---|---|
+| Treasure Island | New ground/decor/dock; mask-traced coast; relocated treasure markers; animated digging and opening chest; six-state heat meter; coin icon. |
+| Crab Cove | New terrain and solid tide pools; corrected fourth spawn; three crab colors with idle/scuttle/panic states; layered pen aligned to its capture rectangle; crab-meat icon. |
+| Tiki Totems | New ruins terrain; flame/wave/sun/leaf tiles with dormant/lit/correct/wrong states; idle/watching/angry/treasure tiki head. |
+| Parrot Point | New terrain; anchored macaw/perch and animated reactions; three fruit plants with picking/picked/regrown visuals; icon-and-quantity order scroll; animated freshwater spring on completion; fruit/water icons. |
+
+The four games retain their gameplay sprites when entered through a voyage totem. All games now use the generated habitat clearing, with no painted island backdrop. Decorative vegetation remains painted scenery, as in the previous
+minigames; coastlines and enclosed tide pools provide the terrain collision.
+Unused variants, decorative sprites and preview images remain available in the
+packs for later use; not every file is a separate live object.
+
+The terrain scenes are editable in the Inspector. `tools/import_minigame_coasts.gd`
+regenerates them from the supplied white-land masks and joins the dock to shore.
+It runs only during authoring; exports use the saved scene polygons. `MinigameArt`
+caches textures and samples animation strips without generating new frame textures.
+
+## Remaining artwork checklist
+
+These 15 games still have gameplay props or effects worth an art pass. All now benefit from generated habitat terrain; bespoke whole-island paintings are not needed. Existing coconut
+sprites and Coconut Island's older artwork can be reused, so those are upgrades,
+not requests to redraw everything.
+
+| Island | Artwork still needed or worth updating |
+|---|---|
+| Coconut Island | Updated coconut grove/shore/dock to match the new packs; existing coconuts and trees already work. |
+| Coconut Squall | Storm-island terrain, storm cues and impact effects; whole/split coconut sprites already exist. |
+| Timber Isle | Forest terrain; standing/chopped/fallen trees, stumps and chopping feedback. |
+| Skull Rock Ruins | Ruins terrain; movable boulders, pressure plates, reset stone, shrine and idol states. |
+| Smuggler's Den | Hideout terrain; guards with walking/alert states, crates, treasure and detection feedback. |
+| Overgrown Isle | Jungle maze walls/paths, compass, entrance/exit markers and darkness treatment. |
+| Powder Keg Point | Powder-store terrain; idle/burning/exploded barrels, fuses and explosion effects. |
+| Seagull Roost | Roost terrain; flying/shooed gulls, drying rack and fish depletion states. |
+| Turtle Beach | Nest beach; nests, crawling hatchlings, sea exit and predator feedback. Crab sprites could be reused. |
+| Quicksand Flats | Sand grid; safe stones, sinking/revealed quicksand and chest. |
+| Firefly Hollow | Night grove; glowing/unlit/captured fireflies and capture effects. |
+| Cannon Cove | Cannon emplacement, aim/fire/recoil states, drifting rafts and hit/sinking effects. |
+| Mosquito Marsh | Marsh terrain; unlit/lighting/lit torches, smoke and mosquito swarm/bite effects. |
+| Slippery Rocks | Rock shelf/grid, slippery surfaces, boulders, start mat and treasure. |
+| Bee Hive Hill | Grove terrain; full/robbed hives, honey, chasing bees and clear hiding-tree cues. |
+
+Separately, the Bronze/Silver/Gold Key Sanctuaries and Paradise Island still use
+procedural quest visuals. They need themed seals, key pedestals, gate and beacon
+art if those encounters are included in the next art pass; they are not minigames.
+
+## Validation
+
+- `tests/island_minigames.gd`: all 19 games, 0 failures.
+- `tests/island_totems.gd`: reservation, private bag, entry/exit and rewards.
+- `tests/minigame_art.gd`: launches all 19 through the dev menu, checks new terrain,
+  treasure markers, crab/fruit positions and return state (94 checks).
+- Run the art suite with `-- --capture` using the Compatibility renderer to save
+  four in-game screenshots under `output/art-*.png`.
+
+The two-process co-op regression could not establish a guest connection on this
+machine (both sandboxed and unrestricted runs). Co-op entry/return logic is retained,
+but a successful live host/guest playthrough is still needed. Startup parsed and ran;
+Godot reported object/resource cleanup warnings on forced startup exit.
+

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/islands/parrot_point.gd" id="game"]
 [ext_resource type="Script" path="res://scripts/ocean.gd" id="ocean"]
-[ext_resource type="PackedScene" path="res://scenes/islands/island_art.tscn" id="terrain"]
+[ext_resource type="PackedScene" path="res://scenes/islands/parrot_point_terrain.tscn" id="terrain"]
 [ext_resource type="PackedScene" uid="uid://b4qs64q8qtgd" path="res://scenes/player.tscn" id="player"]
 [ext_resource type="Script" uid="uid://d0p5ddal0wg2" path="res://scripts/rowboat.gd" id="rowboat"]
 [ext_resource type="PackedScene" path="res://scenes/islands/island_hud.tscn" id="hud"]

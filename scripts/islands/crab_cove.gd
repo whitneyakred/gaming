@@ -26,6 +26,8 @@ func _setup_game() -> void:
 	_pen = get_node_or_null(pen_path) as Node2D
 	assert(_pen != null, "CrabCove needs a Pen marker.")
 	_pen.draw.connect(_draw_pen)
+	var front := MinigameArt.sprite(_pen, "crab_cove_island/3_pen/pen_3_fence_front.png", Vector2(0,-6.25))
+	front.z_index = 2
 	_pen.queue_redraw()
 
 	var spawns := get_node_or_null(spawns_path)
@@ -84,10 +86,5 @@ func _get_incomplete_message() -> String:
 
 
 func _draw_pen() -> void:
-	var half := pen_size / 2.0
-	var rect := Rect2(-half, pen_size)
-	_pen.draw_rect(rect, Color(0.85, 0.75, 0.5, 0.35))
-	var rope := Color8(150, 110, 60)
-	_pen.draw_rect(rect, rope, false, 3.0)
-	for corner in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
-		_pen.draw_circle(corner, 5.0, rope.darkened(0.4))
+	MinigameArt.draw(_pen, "crab_cove_island/3_pen/pen_1_floor.png", Vector2(-70,-67.5))
+	MinigameArt.draw(_pen, "crab_cove_island/3_pen/pen_2_fence_back.png", Vector2(-70,-67.5))

@@ -3,7 +3,7 @@ extends CharacterBody2D
 
 ## A beach crab for Crab Cove. It wanders on its own and scuttles away from
 ## `threat` (the player) when they come close, which is what lets you herd it.
-## Drawn in code as a placeholder.
+## Uses the shared crab pack for idle, scuttle and panic animations.
 
 @export var wander_speed: float = 35.0
 @export var flee_speed: float = 125.0
@@ -65,17 +65,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var leg_wiggle := sin(_time * (14.0 if velocity.length() > 1.0 else 2.0)) * 2.0
-	var leg_color := color.darkened(0.3)
-	for side in [-1.0, 1.0]:
-		for i in 3:
-			var start := Vector2(side * 6.0, -2.0 + i * 3.0)
-			var end := Vector2(side * 13.0, -4.0 + i * 4.0 + (leg_wiggle if i % 2 == 0 else -leg_wiggle))
-			draw_line(start, end, leg_color, 2.0)
-		# Claws.
-		draw_circle(Vector2(side * 9.0, -9.0), 3.5, color)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.7))
-	draw_circle(Vector2.ZERO, 9.0, color)
-	draw_set_transform(Vector2.ZERO)
-	draw_circle(Vector2(-3, -5), 1.6, Color.BLACK)
-	draw_circle(Vector2(3, -5), 1.6, Color.BLACK)
+	var state := "idle"
+	var frames := 2
+	if not penned and velocity.length() > 1:
+		state = "panic" if is_instance_valid(threat) and global_position.distance_to(threat.global_position) < flee_radius else "scuttle"
+		frames = 4
+	var variant: String = ["pink", "coral", "blue"][get_index() % 3]
+	MinigameArt.draw(self, "crab_cove_island/2_crabs/crab_%s_%s_%df_26x22.png" % [variant,state,frames], Vector2(-16.25,-13.75), 1.25, frames, int(_time * 10))

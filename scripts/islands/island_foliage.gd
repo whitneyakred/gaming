@@ -86,6 +86,11 @@ func rebuild() -> void:
 			trees[id]=entry
 			rocks+=1
 		patches.append({"center":island.global_position,"plants":plants})
+		island.terrain.add_habitat(plants)
+		# Only presentation color changes: IDs, species, collision and harvest stay stable.
+		for entry in plants:
+			entry["tint"] = IslandHabitat.tint(island.terrain_seed)
+			entry["canopy_scale"] = 1.4 if IslandHabitat.biome(island.terrain_seed) in [0,3] else 1.12
 	rebuild_collision()
 
 func time_now() -> float:
@@ -154,12 +159,13 @@ func paint(canvas: Node2D, entry: Dictionary) -> void:
 		canvas.draw_texture_rect(rock,Rect2(Vector2(-dimensions.x*0.5,-dimensions.y*0.8),dimensions),false)
 		return
 	var kind: int = 6 if stump else entry.kind
-	var size: float = (120.0 if kind < 4 else (45.0 if stump else 83.0))*entry.size
+	var canopy_scale: float = entry.get("canopy_scale",1.0)
+	var size: float = (120.0*canopy_scale if kind < 4 else (45.0 if stump else 83.0))*entry.size
 	var shake: float = flashes.get(entry.id,0.0)
 	var angle := 0.0 if stump else sin(clock*1.35+entry.phase)*0.025 + sin(clock*2.3+entry.phase)*0.008
 	if not stump: angle += sin(shake*65.0)*shake*0.22
-	var tint := Color.WHITE
-	if is_instance_valid(local_player) and kind < 4 and local_player.global_position.distance_to(entry.point+Vector2(0,-45)) < 48: tint.a = 0.45
+	var tint: Color = entry.get("tint",Color.WHITE)
+	if is_instance_valid(local_player) and kind < 4 and local_player.global_position.distance_to(entry.point+Vector2(0,-45*canopy_scale)) < 48*canopy_scale: tint.a = 0.45
 	canvas.draw_set_transform(entry.point+Vector2(0,2),0,Vector2(1,0.28))
 	canvas.draw_circle(Vector2.ZERO,(24.0 if kind<4 else 15.0)*entry.size,Color(0.08,0.14,0.1,0.18))
 	canvas.draw_set_transform(entry.point,angle,Vector2.ONE)
@@ -169,7 +175,7 @@ func paint(canvas: Node2D, entry: Dictionary) -> void:
 	if shake > 0:
 		var progress := 1.0-shake/0.35
 		if stump:
-			var full_size: float = 120.0*entry.size
+			var full_size: float = 120.0*entry.size*canopy_scale
 			canvas.draw_set_transform(entry.point,progress*1.15,Vector2.ONE)
 			canvas.draw_texture_rect_region(ATLAS,Rect2(-full_size*0.5,-full_size*0.94,full_size,full_size),Rect2(Vector2(entry.kind%4,entry.kind/4)*cell,cell),Color(1,1,1,1-progress))
 		canvas.draw_set_transform(entry.point,0,Vector2.ONE)

@@ -1,5 +1,7 @@
 # Island minigames
 
+> Artwork and direct dev shortcuts: see [island art status](island-art-status.md). Voyage minigames use [generated habitat clearings](island-habitats.md); complete island paintings are standalone/concept resources.
+
 > Current editor integration: approach each world island's center totem and press
 > **E**. One player can run that island's original challenge at a time. See
 > [island totems](island-totems.md) for access, return, reward, and co-op behavior.

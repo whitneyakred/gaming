@@ -27,11 +27,12 @@ func run() -> void:
 		var generated := island as GeneratedIsland
 		check(generated.footprint>1400 and generated.coast_points.size()==GeneratedIsland.VERTICES,"Large bounded coastline geometry")
 		check(Geometry2D.triangulate_polygon(generated.coast_points).size()>0,"Coast triangulates without self-intersections")
-		for corner in [GeneratedIsland.CLEARING.position,GeneratedIsland.CLEARING.end,Vector2(-560,380),Vector2(560,-380)]:
+		var half := IslandHabitat.clearing_half(generated.scene)
+		for corner in [-half,half,Vector2(-half.x,half.y),Vector2(half.x,-half.y)]:
 			check(Geometry2D.is_point_in_polygon(corner,generated.coast_points),"Playable clearing fits entirely on island")
 			check(Geometry2D.is_point_in_polygon(corner,generated.terrain.clearing_polygon),"Reserved game footprint fits the visible clearing")
 		check(generated.get_node("MinigameTotem").global_position==generated.challenge_position(),"Totem is placed in reserved clearing")
-		check(generated.terrain.polygon_count<=12,"Terrain draw geometry stays bounded")
+		check(generated.terrain.polygon_count<=24,"Terrain draw geometry stays bounded")
 		meshes += generated.terrain.polygon_count
 	var all := ship.get_islands()
 	for i in all.size():

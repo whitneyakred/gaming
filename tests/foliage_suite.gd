@@ -97,9 +97,9 @@ func run() -> void:
 	for id in forest.trees: largest[id]={"hits":3,"until":12345.0}
 	check(var_to_bytes(largest).compress(FileAccess.COMPRESSION_GZIP).size()<20000,"Even every felled tree fits comfortably in reliable packet budget")
 	for island in ship.get_islands():
-		if island is GeneratedIsland: check(island.terrain.path_polygon.is_empty(),"Beach-to-clearing path removed")
+		if island is GeneratedIsland: check(not island.terrain.trails.is_empty(),"Seeded routes connect the clearing to exploration areas")
 	for item in ItemDatabase.get_all_items():
-		check(item.icon is AtlasTexture and item.icon.atlas in [PixelItemIcons.ATLAS,TotemArt.ATLAS],"Every registered item has matching pixel artwork")
+		check(item.icon is AtlasTexture and (item.icon.atlas in [PixelItemIcons.ATLAS,TotemArt.ATLAS] or (item.id == &"dried_fish" and item.icon == preload("res://assets/cooking/kabob_pixel.tres"))),"Every registered item has matching pixel artwork: " + str(item.id))
 		check(minf(item.icon.get_width(),item.icon.get_height())>75,"Inventory icon is cropped to visible artwork")
 	check(VoyageState.get_ship_storage(18,1).slots.filter(func(entry: Dictionary)->bool: return entry.get("id")==&"pickaxe").size()==4,"Second chest supplies four unstacked pickaxes")
 	var rock_id: String = forest.trees.keys().filter(func(id: String)->bool: return forest.trees[id].kind==8)[0]

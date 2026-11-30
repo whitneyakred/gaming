@@ -1,5 +1,7 @@
 # Generated islands
 
+Latest visual update: [island habitats, trails and ground cover](island-habitats.md). This supersedes the older no-path/flat-clearing descriptions below.
+
 Current branch update: [clearing challenges and interaction polish](clearing-challenges.md).
 
 Latest update: [prop collision and simplified UI](prop-collision-and-ui.md), protocol 24. The preceding [mining and item art](mining-and-item-art.md) update includes larger key-search regions without changing island coastlines.

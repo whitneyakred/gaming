@@ -203,7 +203,8 @@ func begin_local(island_id: String, token: int) -> void:
 	arena.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ship.add_child(arena)
 	arena.set_as_top_level(true)
-	arena.global_position = island.get_node("MinigameTotem").global_position
+	# Preserve the existing totem/return position, but center gameplay on its court.
+	arena.global_position = island.global_position if island is GeneratedIsland else island.get_node("MinigameTotem").global_position
 	arena.scale = Vector2.ONE
 	arena.z_index = 31
 	ship._view.challenge_center = arena.global_position
@@ -249,7 +250,7 @@ func begin_local(island_id: String, token: int) -> void:
 		game.add_child(terrain)
 	if terrain != null:
 		terrain.clearing = true
-		if game is CollectIsland: terrain.clearing_half_size = Vector2(320,280)
+		terrain.clearing_half_size = IslandHabitat.clearing_half(island.scene) - Vector2(20,20)
 		terrain.scale = Vector2.ONE
 	var ocean := game.get_node_or_null("Ocean")
 	if ocean != null:

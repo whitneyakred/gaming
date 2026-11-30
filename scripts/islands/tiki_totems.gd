@@ -161,23 +161,15 @@ func _get_incomplete_message() -> String:
 
 
 func _draw_tile(index: int) -> void:
-	var tile := _tiles[index]
-	var half := tile_size / 2.0
-	var rect := Rect2(-half, -half, tile_size, tile_size)
-	tile.draw_rect(rect.grow(4.0), Color8(90, 86, 80))
-	var base := tile_colors[index % tile_colors.size()].darkened(0.45)
-	tile.draw_rect(rect, _lit.get(index, base))
-	tile.draw_rect(rect, Color(0, 0, 0, 0.35), false, 2.0)
-
+	var state := "dormant"
+	if _lit.has(index):
+		var color: Color = _lit[index]
+		state = "correct" if color == Color(0.6,1.0,0.6) else ("wrong" if color == Color(1.0,0.25,0.2) else "lit")
+	var glyph: String = ["flame","wave","sun","leaf","moon","fish"][index % 6]
+	MinigameArt.draw(_tiles[index], "tiki_island/2_tiles/tile_%d_%s_%s.png" % [index % 6 + 1,glyph,state], Vector2.ONE * -tile_size/2, tile_size/51)
 
 func _draw_tiki() -> void:
-	var wood := Color8(130, 88, 50)
-	_tiki.draw_rect(Rect2(-30, -90, 60, 90), wood)
-	_tiki.draw_rect(Rect2(-36, -96, 72, 14), wood.darkened(0.3))
-	var watching := phase == Phase.SHOWING
-	var eye := Color(1.0, 0.85, 0.3) if watching else Color8(40, 25, 15)
-	_tiki.draw_rect(Rect2(-20, -72, 14, 10), eye)
-	_tiki.draw_rect(Rect2(6, -72, 14, 10), eye)
-	_tiki.draw_rect(Rect2(-16, -40, 32, 12), Color8(60, 35, 20))
-	if phase == Phase.DONE:
-		_tiki.draw_circle(Vector2(0, 14), 10.0, Color(1.0, 0.85, 0.2))
+	var state := "watching" if phase == Phase.SHOWING else "idle"
+	if Color(1.0,0.25,0.2) in _lit.values(): state = "angry"
+	if phase == Phase.DONE: state = "treasure"
+	MinigameArt.draw(_tiki, "tiki_island/3_tiki_head/tiki_head_%s.png" % state, Vector2(-40,-100))

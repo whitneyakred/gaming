@@ -22,8 +22,13 @@ func _ready() -> void:
 	panel.add_child(toggle)
 	options = VBoxContainer.new()
 	options.add_theme_constant_override("separation", 3)
-	panel.add_child(options)
-	toggle.pressed.connect(func() -> void: options.visible = not options.visible)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(260, 440)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
+	scroll.add_child(options)
+	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	toggle.pressed.connect(func() -> void: scroll.visible = not scroll.visible)
 	for entry in [["Nearest island", "nearest"], ["Paradise", "Paradise"], ["Bronze key", "Key_bronze"], ["Silver key", "Key_silver"], ["Gold key", "Key_gold"], ["Random island", "random"]]:
 		var button := Button.new()
 		button.text = "TP · " + str(entry[0])
@@ -45,6 +50,32 @@ func _ready() -> void:
 		options.add_child(button)
 		buttons.append(button)
 		update_speed_label(property, false)
+	var biome_heading := Label.new()
+	biome_heading.text = "Explore biomes"
+	options.add_child(biome_heading)
+	for biome in IslandHabitat.NAMES.size():
+		var button := Button.new()
+		button.text = "TP | " + IslandHabitat.NAMES[biome]
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override("font_size",13)
+		button.pressed.connect(teleport_biome.bind(biome))
+		options.add_child(button)
+		buttons.append(button)
+	var heading := Label.new()
+	heading.text = "Play minigame | art status"
+	options.add_child(heading)
+	var listed: Array[String] = []
+	for island in ship.get_islands():
+		if island.scene.is_empty() or island.scene in listed: continue
+		listed.append(island.scene)
+		var button := Button.new()
+		var title: String = {"island": "Coconut Island", "skull_rock": "Skull Rock Ruins"}.get(island.scene.get_file().get_basename(), island.scene.get_file().get_basename().capitalize())
+		button.text = title + (" [new art]" if MinigameArt.has_art(island.scene) else " [review art]")
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override("font_size", 13)
+		button.pressed.connect(play_minigame.bind(str(island.name)))
+		options.add_child(button)
+		buttons.append(button)
 	status = Label.new()
 	status.custom_minimum_size.x = 180
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -145,3 +176,34 @@ func safe_arrival(island: WorldIsland) -> Vector2:
 			var candidate: Vector2 = shore + direction * float(margin)
 			if not WorldLayout.danger(candidate) and not ship._is_pose_blocked(candidate, 0): return candidate
 	return Vector2.INF
+
+## Host-only shortcut through the normal reservation and completion flow.
+func play_minigame(island_id: String) -> bool:
+	if not available(): return false
+	var island := ship.get_island(StringName(island_id))
+	if island == null or not island.has_node("MinigameTotem"): return false
+	var challenges := ship.get_node("IslandChallenges") as IslandChallenges
+	var reservation: Dictionary = challenges.locks.get(island_id, {})
+	if int(reservation.get("player", 0)) != 0:
+		status.text = "This minigame is in use."
+		return false
+	if not teleport(island_id): return false
+	# Testing can replay a completed totem without waiting five minutes.
+	challenges.locks.erase(island_id)
+	var crew := ship.player
+	crew.set_overboard(true)
+	crew.update_land(true)
+	crew.global_position = island.get_node("MinigameTotem").global_position
+	crew.velocity = Vector2.ZERO
+	var id := NetworkSession.local_id if NetworkSession.online else 1
+	return challenges.try_start(id, island_id)
+
+func teleport_biome(biome: int) -> bool:
+	if not available(): return false
+	for island in ship.get_islands():
+		if island is GeneratedIsland and IslandHabitat.biome(island.terrain_seed) == biome:
+			var arrived := teleport(str(island.name))
+			if arrived: status.text += " | " + IslandHabitat.NAMES[biome]
+			return arrived
+	status.text = "This voyage has no island of that biome."
+	return false

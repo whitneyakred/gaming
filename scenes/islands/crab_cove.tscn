@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/islands/crab_cove.gd" id="game"]
 [ext_resource type="Script" path="res://scripts/ocean.gd" id="ocean"]
-[ext_resource type="PackedScene" path="res://scenes/islands/island_art.tscn" id="terrain"]
+[ext_resource type="PackedScene" path="res://scenes/islands/crab_cove_terrain.tscn" id="terrain"]
 [ext_resource type="PackedScene" uid="uid://b4qs64q8qtgd" path="res://scenes/player.tscn" id="player"]
 [ext_resource type="Script" uid="uid://d0p5ddal0wg2" path="res://scripts/rowboat.gd" id="rowboat"]
 [ext_resource type="PackedScene" path="res://scenes/islands/island_hud.tscn" id="hud"]
@@ -62,7 +62,7 @@ position = Vector2(-140, -40)
 position = Vector2(170, -10)
 
 [node name="Spawn4" type="Marker2D" parent="World/CrabSpawns"]
-position = Vector2(190, 60)
+position = Vector2(178, 34)
 
 [node name="Spawn5" type="Marker2D" parent="World/CrabSpawns"]
 position = Vector2(-60, 120)

@@ -5,6 +5,8 @@ uniform vec2 quadrant = vec2(0.0);
 uniform vec2 offset = vec2(0.0);
 uniform float tile_world = 700.0;
 uniform float tone = 1.0;
+uniform float meadow_blend = 0.0;
+uniform vec3 palette = vec3(1.0);
 varying vec2 ground;
 void vertex() { ground = VERTEX + offset; }
 void fragment() {
@@ -17,5 +19,10 @@ void fragment() {
     // A second incommensurate sample breaks the repeated diamond/mirror pattern.
     vec2 alternate = 1.0 - abs(mod(p.yx * 0.731 + vec2(0.37,0.63), 2.0) - 1.0);
     vec3 detail = texture(atlas,(quadrant+mix(vec2(0.004),vec2(0.996),alternate))*0.5).rgb;
-    COLOR = vec4(floor(mix(base,detail,0.38)*tone*64.0)/64.0,1.0);
+    vec3 ground_color = mix(base,detail,0.38);
+    if (meadow_blend > 0.0) {
+        vec3 grass = texture(atlas,inset_uv*0.5).rgb;
+        ground_color = mix(ground_color,grass,meadow_blend);
+    }
+    COLOR = vec4(floor(ground_color*tone*palette*64.0)/64.0,1.0);
 }

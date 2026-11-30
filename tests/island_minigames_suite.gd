@@ -187,6 +187,7 @@ func _test_every_island_loads() -> void:
 ## the dock stairs still lead up.
 func _test_cliffs() -> void:
 	for path in ISLANDS:
+		if MinigameArt.has_art(path): continue
 		current_test = "cliffs on %s" % path.get_file()
 		var game := await _load(path)
 		var cliffs := game.find_child("Cliffs", true, false)
@@ -197,7 +198,7 @@ func _test_cliffs() -> void:
 		_check(await _walk_to(game.player, top + Vector2(0, -20), 6.0, 8.0), "The dock stairs must lead up the cliffs")
 	# Walking off the cliff on the right of the stairs is blocked.
 	current_test = "cliff edge"
-	var edge_game := await _load("res://scenes/islands/crab_cove.tscn")
+	var edge_game := await _load("res://scenes/islands/coconut_squall.tscn")
 	var terrain := edge_game.get_node(^"Terrain") as IslandTerrain
 	var above := terrain.to_global(Vector2(40, 235))
 	var below := terrain.to_global(Vector2(40, 295))

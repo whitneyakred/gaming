@@ -68,6 +68,7 @@ static var exit_hint_pattern: RegEx
 
 
 func _ready() -> void:
+	if MinigameArt.has_art(scene_file_path): texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	hud = get_node_or_null(hud_path) as IslandHUD
 	player = get_node_or_null(player_path) as CharacterBody2D
 	time_remaining = time_limit_seconds

@@ -2,7 +2,7 @@ class_name GeneratedIsland
 extends WorldIsland
 ## Geometry is built once from a per-island seed. All clients use the same layout.
 const VERTICES := 96
-const CLEARING := Rect2(-560, -380, 1120, 760)
+const CLEARING := Rect2(-560, -460, 1120, 920)
 var terrain_seed := 1
 var coast_points := PackedVector2Array()
 var footprint := 0.0
@@ -44,7 +44,7 @@ func _ready() -> void:
 	terrain = IslandGround.new()
 	terrain.name = "Terrain"
 	add_child(terrain)
-	terrain.build(coast_points,terrain_seed,true)
+	terrain.build(coast_points,terrain_seed,true,IslandHabitat.clearing_half(scene))
 
 func challenge_position() -> Vector2:
 	return to_global(Vector2(0,-220))
