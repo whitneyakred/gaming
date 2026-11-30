@@ -1,5 +1,22 @@
 # Networking playtest release and rollback
 
+## November 30 Skull Rock / Overgrown Isle artwork (protocol 25)
+
+- Source: `4eaa3dd` (art), `17aca74` (issue review), pushed on `systems-revamp`.
+- Pages: https://58733c27.holy-ship.pages.dev
+- Harbor: `b469ff35-e7b0-48e9-b48e-165966ae2cac`.
+- Rollback pair: Pages https://ff7f9c6a.holy-ship.pages.dev and Harbor
+  `1eb5cd3c-6061-4520-a38c-80934199e570`.
+
+Adds two pixel-art atlases, gate/compass feedback and cached Effects sounds.
+No protocol, gameplay collision, reward or save-schema changes.
+Passed all 19 minigame gameplay tests, 328 rendered art checks, Web/Windows exports,
+Harbor validation, exact live PCK verification and two-browser host/join/disconnect
+smoke with no browser runtime errors. Issue evidence checks passed:
+wind, station camera, 496 Paradise checks and 84 survival checks. The existing
+station-camera test reports two ObjectDB instances at shutdown; the art render
+suite exits cleanly.
+
 ## November 29 resource balance (protocol 25)
 
 - Source: `2a3417a` on `systems-revamp`, pushed to GitHub.
