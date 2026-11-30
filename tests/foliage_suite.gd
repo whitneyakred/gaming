@@ -55,7 +55,7 @@ func run() -> void:
 	forest.chop(service,tree.point,slot)
 	check(service.drops.size()==before+1,"Stump cannot grant more wood")
 	var saved := forest.capture_save()
-	check(saved[tree_id].until>299 and saved[tree_id].until<=300,"Five minute regrowth saved as remaining duration")
+	check(saved[tree_id].until>599 and saved[tree_id].until<=600,"Ten minute regrowth saved as remaining duration")
 	forest.restore(saved,true)
 	check(forest.changes[tree_id].hits==3,"Stump survives save restoration")
 	check(not IslandFoliage.valid({tree_id:{"hits":"bad","until":0.0}}),"Malformed tree state rejected")

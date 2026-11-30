@@ -138,7 +138,7 @@ func run() -> void:
 		get_viewport().get_texture().get_image().save_png("res://.godot/totem-rewards.png")
 		camera.queue_free()
 	var rewards := won_drops.values()
-	check(rewards[0].id != rewards[1].id and rewards.all(func(entry): return entry.id in IslandChallenges.REWARDS and entry.quantity >= 1 and entry.quantity <= 3 and (entry.id != &"medpack" or entry.quantity == 1)),"Rewards are distinct and bounded")
+	check(rewards[0].id != rewards[1].id and rewards.all(func(entry): return entry.id in IslandChallenges.REWARDS and entry.quantity >= 1 and entry.quantity <= 3 and (entry.id not in [&"medpack", &"string", &"rope"] or entry.quantity == 1)),"Rewards are distinct and bounded")
 	manager.finish(1, str(island.name), token, true, {"coconut": 2})
 	check(won_drops.size()==2, "Duplicate completion cannot award twice")
 	check(not manager.try_start(1,str(island.name)), "Success starts shared cooldown")

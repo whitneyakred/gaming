@@ -110,7 +110,7 @@ func finish(id: int, island_id: String, token: int, won: bool, prizes: Variant) 
 		var origin: Vector2 = island.get_node("MinigameTotem").global_position
 		for i in 2:
 			var item: StringName = pool[i]
-			var amount := 1 if item == &"medpack" else randi_range(1,3)
+			var amount := 1 if item in [&"medpack", &"string", &"rope"] else randi_range(1,3)
 			var drop_id := NetworkSession.dropped_id if NetworkSession.online else service.next_drop_id
 			service._spawn_drop({"id":item,"quantity":amount},origin+Vector2(-54 if i==0 else 54,0))
 			service.drops[drop_id]["world"] = true

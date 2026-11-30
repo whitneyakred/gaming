@@ -5,7 +5,7 @@ const ATLAS = preload("res://assets/terrain/foliage.png")
 const BERRY_BUSH := preload("res://assets/minigames/parrot_point_island/5_props/hibiscus_bush.png")
 const REACH := 65.0
 const COOLDOWN := 0.6
-@export var regrow_seconds := 300.0
+@export var regrow_seconds := 600.0
 var ship: Ship
 var trees: Dictionary = {}
 var patches: Array[Dictionary] = []

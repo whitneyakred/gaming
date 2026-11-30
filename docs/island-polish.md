@@ -67,3 +67,10 @@ be published together. There are no new packages, paid services or network chann
 
 Release URLs and deployed asset verification are recorded in
 [release and rollback](networking-release-rollback.md).
+
+## November 29 resource balance
+
+Trees, rocks and berry bushes regrow ten minutes after harvesting (600 seconds).
+Existing saved regrowth countdowns retain their remaining time; newly harvested
+resources use ten minutes. Totem replay cooldown remains five minutes. String
+and rope totem rewards now give exactly one; coal/leather remain 1–3.

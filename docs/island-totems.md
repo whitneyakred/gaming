@@ -37,7 +37,7 @@ inventory actions, and hunger drain are suspended. Solo pause still pauses the g
   **F6** minigames retain their old return flow for existing tests and development.
 - The host checks proximity, living/available player, occupancy, and attempt token.
   It rolls two distinct types from coal, string, leather, rope and medpack, once.
-  Supplies contain 1–3 units; medpacks contain one and cannot stack. Both rewards
+  Coal and leather contain 1–3 units; string, rope and medpacks contain one. Medpacks cannot stack. Both rewards
   pop out as shared world pickups; make inventory space and walk over them.
 - Cancellation, failure, disconnection, death, and a ten-minute reservation limit
   release the island without cooldown. Success locks the island for five minutes.
