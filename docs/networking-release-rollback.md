@@ -1,5 +1,20 @@
 # Networking playtest release and rollback
 
+## November 29 resource balance (protocol 25)
+
+- Source: `2a3417a` on `systems-revamp`, pushed to GitHub.
+- Pages: https://ff7f9c6a.holy-ship.pages.dev
+- Harbor: `1eb5cd3c-6061-4520-a38c-80934199e570`.
+- Rollback pair: Pages https://83164e10.holy-ship.pages.dev and Harbor
+  `b96859f7-de54-42ca-891e-e26b5bc5b220`.
+
+String and rope reward drops contain exactly one. Trees, rocks and berry bushes
+regrow 600 seconds after new harvests; saved remaining countdowns are preserved.
+Totem replay cooldown stays five minutes. No protocol or save schema changes.
+
+Passed 3,410 foliage checks, 370 totem checks, Web/Windows builds, Harbor validation,
+and exact live PCK verification.
+
 ## November 29 mining pickup fix and timber/squall effects (protocol 25)
 
 - Source: `7c69445` (inventory), `4c910f6` (effects), pushed on `systems-revamp`.
