@@ -107,7 +107,7 @@ func _exit_tree() -> void:
 	_unlock_player()
 
 func _style_page_button(button: Button) -> void:
-	# The uploaded parchment is the entire visible interface.
+	# Keep the close control on the parchment; frame the navigation for contrast.
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	for state in ["font_color", "font_focus_color"]:
@@ -116,6 +116,24 @@ func _style_page_button(button: Button) -> void:
 	button.add_theme_color_override("font_pressed_color", Color("722e20"))
 	button.add_theme_color_override("font_disabled_color", Color(0.26, 0.15, 0.10, 0.25))
 	button.add_theme_font_size_override("font_size", 22 if button == finish_button else (26 if button == close_button else 34))
+	if button != close_button:
+		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+			var frame := StyleBoxFlat.new()
+			frame.bg_color = Color("244552") if state != "hover" else Color("376779")
+			if state == "pressed": frame.bg_color = Color("172f3b")
+			if state == "disabled": frame.bg_color = Color("293b43")
+			frame.border_color = Color("ffe1a0") if state in ["hover", "focus"] else Color("d9ad62")
+			frame.set_border_width_all(3)
+			frame.set_corner_radius_all(4)
+			frame.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+			frame.shadow_size = 3
+			frame.shadow_offset = Vector2(0, 2)
+			button.add_theme_stylebox_override(state, frame)
+		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			button.add_theme_color_override(state, Color("fff0c9"))
+		button.add_theme_color_override("font_disabled_color", Color("7d8d90"))
+		if button != finish_button:
+			button.add_theme_font_size_override("font_size", 44)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.mouse_entered.connect(func() -> void: _hover_button(button, true))
 	button.mouse_exited.connect(func() -> void: _hover_button(button, false))
@@ -139,14 +157,18 @@ func _layout() -> void:
 		return
 	var available := screen.size * viewport_fraction
 	var bounds := Vector2(minf(maximum_popup_size.x, available.x), minf(maximum_popup_size.y, available.y))
+	# Reserve space for both outside arrows, including hover growth and shadows.
+	bounds.x = minf(bounds.x, maxf(1.0, screen.size.x - 180.0))
 	var image_size := pages[page_index].get_size()
 	var factor := minf(bounds.x / image_size.x, bounds.y / image_size.y)
 	card.size = image_size * factor
 	card.position = (screen.size - card.size) * 0.5
 	_place_button(close_button, Vector2(0.88, 0.065), Vector2(44, 40))
-	_place_button(previous_button, Vector2(0.065, 0.5), Vector2(48, 48))
-	_place_button(next_button, Vector2(0.935, 0.5), Vector2(48, 48))
-	_place_button(finish_button, Vector2(0.5, 0.945), Vector2(170, 40))
+	_place_button(previous_button, Vector2(0, 0.5), Vector2(56, 56))
+	previous_button.position.x = -previous_button.size.x - 16.0
+	_place_button(next_button, Vector2(1, 0.5), Vector2(56, 56))
+	next_button.position.x = card.size.x + 16.0
+	_place_button(finish_button, Vector2(0.5, 0.945), Vector2(180, 44))
 	indicator.size = Vector2(70, 24)
 	indicator.position = card.size * Vector2(0.5, 0.90 if finish_button.visible else 0.945) - indicator.size * 0.5
 
