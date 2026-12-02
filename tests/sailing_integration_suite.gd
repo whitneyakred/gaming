@@ -66,8 +66,9 @@ func run() -> void:
 	check(ship.global_position.distance_to(start) > 0, "Raised sails propel ship")
 	crew.position = anchor.position
 	check(anchor.try_take_control(crew) and ship.anchor_deployed, "Anchor deploys on interaction")
-	check(not crew.using_station and not anchor.artwork.visible, "Anchor releases crew and changes artwork")
+	check(not crew.using_station and anchor.target_deployed, "Anchor releases crew and starts lowering its artwork")
 	await wait(2.0)
+	check(is_equal_approx(anchor.deployment, 1.0), "Anchor artwork finishes lowering")
 	check(is_zero_approx(ship.speed), "Anchor stops ship despite deployed sail")
 	var anchored := ship.global_position
 	await wait(0.2)
