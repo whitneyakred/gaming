@@ -1,0 +1,60 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/menus/voyage_tutorial.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/tutorial/goal.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/tutorial/set_sail.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/tutorial/steering.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/tutorial/survive.png" id="5"]
+
+[node name="VoyageTutorial" type="CanvasLayer"]
+layer = 120
+script = ExtResource("1")
+pages = Array[Texture2D]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="Control" parent="Screen"]
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Page" type="TextureRect" parent="Screen/Card"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture_filter = 1
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Previous" type="Button" parent="Screen/Card"]
+layout_mode = 0
+text = "<"
+tooltip_text = "Previous page"
+
+[node name="Indicator" type="Label" parent="Screen/Card"]
+layout_mode = 0
+text = "1 / 4"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Next" type="Button" parent="Screen/Card"]
+layout_mode = 0
+text = ">"
+tooltip_text = "Next page"
+
+[node name="Start" type="Button" parent="Screen/Card"]
+layout_mode = 0
+text = "Let's Sail!"
+
+[node name="Close" type="Button" parent="Screen/Card"]
+layout_mode = 0
+text = "X"
+tooltip_text = "Close tutorial and start playing"

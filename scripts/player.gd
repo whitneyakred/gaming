@@ -9,6 +9,7 @@ var access_progress: float = 0.0
 var access_start := Vector2.ZERO
 var on_land: bool = false
 var inventory_open: bool = false
+var tutorial_open: bool = false
 var fishing_active: bool = false
 var island_challenge: bool = false
 var minigame_avatar: bool = false
@@ -50,7 +51,7 @@ var using_station: bool:
 var active_station: Node = null
 
 func try_use_station(station: Node) -> bool:
-	if health <= 0: return false
+	if health <= 0 or tutorial_open: return false
 	if inventory_open or fishing_active or is_overboard or not is_instance_valid(station) or using_station or not is_physics_processing():
 		return false
 	active_station = station
@@ -180,7 +181,7 @@ func visual_position() -> Vector2:
 	return global_position + presentation_offset + _walk_offset
 
 func move_crew(direction: Vector2, _delta: float) -> void:
-	if health <= 0 or using_station or inventory_open or island_challenge or access_motion != &"":
+	if tutorial_open or health <= 0 or using_station or inventory_open or island_challenge or access_motion != &"":
 		velocity = Vector2.ZERO
 		return
 	# Read WASD / arrow keys; diagonal movement stays the same speed.

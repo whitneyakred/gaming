@@ -157,6 +157,9 @@ func run() -> void:
 	await frames()
 	check(get_tree().current_scene.has_node("Ship"), "Play starts a voyage")
 	check(not NetworkSession.online, "Play Solo starts offline")
+	var tutorial := get_tree().current_scene.get_node("VoyageTutorial") as VoyageTutorial
+	check(tutorial.visible, "Play opens the voyage tutorial over the game")
+	tutorial.close_button.pressed.emit()
 	GameWindow.play_ui()
 	check(GameWindow.music_player.playing and GameWindow.music_player.stream.resource_path.ends_with("voyage_01.ogg"), "Gameplay starts supplied voyage music, not menu music")
 	check(MapState.markers.is_empty() and Ship.completed_islands.is_empty(), "New voyage clears map and island completion")
