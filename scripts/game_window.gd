@@ -140,8 +140,11 @@ func _process(_delta: float) -> void:
 	var player: Node
 	var ship: Ship
 	if NetworkSession.online:
-		player = NetworkSession.players.get(NetworkSession.local_id)
-		ship = NetworkSession.ship as Ship
+		# Scene changes can free the old crew before the session replaces its references.
+		if is_instance_valid(NetworkSession.players.get(NetworkSession.local_id)):
+			player = NetworkSession.players.get(NetworkSession.local_id)
+		if is_instance_valid(NetworkSession.ship):
+			ship = NetworkSession.ship as Ship
 	else:
 		var scene := get_tree().current_scene
 		if scene is Ship:
