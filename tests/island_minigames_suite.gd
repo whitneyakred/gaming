@@ -413,14 +413,17 @@ func _test_smugglers_den() -> void:
 	_check(game._guards.size() == 3, "Three guards must patrol")
 	var guard: Dictionary = game._guards[0]
 	var guard_node: Node2D = guard.node
-	# Fix the patrol position and starting direction during exposure. A moving
-	# guard can turn away before the grace interval; the normal idle glance remains.
-	guard.wait = INF
+	# Hold a zero-speed patrol facing the player. At 4x test time, one slow render
+	# frame can sweep an idle guard beyond its cone before the grace period elapses.
+	guard.wait = 0.0
 	guard.facing = Vector2.DOWN
 	guard.sweep = 0.0
+	guard.points.assign([guard_node.global_position + Vector2.DOWN * 100.0])
+	guard.target = 0
 	game.guard_speed = 0.0
 	var time_before := game.time_remaining
 	game.player.global_position = guard_node.global_position + game._look_direction(guard) * 60.0
+	_check(game._can_see(guard, game.player.global_position), "Exposure fixture starts inside an unobstructed guard cone")
 	await _wait(0.5)
 	_check(game.times_spotted >= 1, "Standing in a guard's view must get you spotted")
 	_check(game.player.global_position.distance_to(game._start_position) < 40.0, "Being spotted must send you back to the dock")
@@ -591,14 +594,16 @@ func _test_quicksand_flats() -> void:
 			sand = Vector2i(c, game.rows - 1)
 	var time_before := game.time_remaining
 	game.player.global_position = game.cell_center(sand)
-	await _frames(2)
+	# Quicksand runs in _process, not _physics_process. A catch-up physics batch
+	# must not let the test move away before the sand has observed the player.
+	await _wait(0.1)
 	_check(game.sink_count == 1, "Stepping on quicksand must sink you")
 	_check(game.player.global_position.distance_to(game.entry_point()) < 10.0, "Sinking must send you back to the edge")
 	_check(game.time_remaining < time_before - 2.0, "Sinking must cost time")
 	var before := _inventory().get_quantity(&"gold_coin")
 	for cell in game.path:
 		game.player.global_position = game.cell_center(cell)
-		await _frames(1)
+		await _wait(0.05)
 	_check(game.chest_found and game.sink_count == 1, "Following the safe path must reach the chest without sinking")
 	var gained := _inventory().get_quantity(&"gold_coin") - before
 	_check(gained >= 5 and gained <= 30, "The chest must give 5-30 coins (got %d)" % gained)
