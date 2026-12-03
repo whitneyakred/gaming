@@ -7,6 +7,6 @@ await rm(path.join(out, 'play/index.pck'), { force: true });
 await rm(path.join(out, 'play/index.pck.gz'), { force: true });
 await cp(path.join(root, 'web-site/_worker.js'), path.join(out, '_worker.js'));
 await writeFile(path.join(out, '_routes.json'), JSON.stringify({
-  version: 1, include: ['/api/*', '/play/index.wasm', '/play/index.pck'], exclude: []
+  version: 1, include: ['/api/*'], exclude: []
 }));
 console.log('Pages site prepared; static files bypass function invocations.');
