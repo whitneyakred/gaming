@@ -2,6 +2,15 @@ class_name CrewSprite
 extends Sprite2D
 ## Animation is presentation-only: local deck motion avoids walking while sailing.
 var facing: int = 0
+
+func facing_direction(input_direction: Vector2 = Vector2.ZERO) -> Vector2:
+	# Capture a turn immediately on button-down, before the next animation tick.
+	var index := facing
+	if input_direction.length_squared() > 0.01:
+		var horizontal := absf(input_direction.x) > absf(input_direction.y) * (0.8 if facing in [1, 2] else 1.25)
+		index = (2 if input_direction.x > 0 else 1) if horizontal else (0 if input_direction.y > 0 else 3)
+	return [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP][index]
+
 var clock: float = 0.0
 var swimming: bool = false
 var moving: bool = false

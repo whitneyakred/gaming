@@ -218,7 +218,8 @@ func sound(kind: String, point: Vector2) -> void:
 	audio.finished.connect(audio.queue_free)
 	audio.play()
 
-func chop(service: InventoryService, point: Vector2, slot: int) -> bool:
+func chop(service: InventoryService, point: Vector2, slot: int, swing_direction: Vector2 = Vector2.ZERO) -> bool:
+	if not swing_direction.is_finite() or swing_direction.length_squared() > 1.001: return false
 	var player: CharacterBody2D = service.player
 	if not point.is_finite() or not service.can_handle_items() or (player.is_overboard and not player.on_land) or player.inventory_open or player.fishing_active or player.access_motion != &"": return false
 	if slot < 0 or slot >= service.local_slots.size() or service.local_slots[slot].get("id") not in [&"axe",&"pickaxe"]: return false
@@ -227,7 +228,8 @@ func chop(service: InventoryService, point: Vector2, slot: int) -> bool:
 	var now := time_now()
 	if now < float(cooldowns.get(service.network_id,-1.0)): return false
 	cooldowns[service.network_id] = now+COOLDOWN
-	var direction := (point-player.global_position).normalized()
+	# Explicit facing survives the movement between client click and host receipt.
+	var direction := swing_direction.normalized() if swing_direction != Vector2.ZERO else (point-player.global_position).normalized()
 	player.chop_direction = direction
 	player.chop_serial += 1
 	# Deck swings are cosmetic; they cannot harvest nearby shoreline resources.

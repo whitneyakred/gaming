@@ -28,14 +28,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	var slot: int = service.hud.selected
 	if slot < 0 or slot >= service.local_slots.size() or service.local_slots[slot].get("id") not in [&"axe",&"pickaxe"]: return
 	if (service.player.is_overboard and not service.player.on_land) or service.player.access_motion != &"": return
-	var point := service.player.get_global_mouse_position()
-	if tapped: point = service.player.get_canvas_transform().affine_inverse()*event.position
-	direction = (point-service.player.global_position).normalized()
+	var movement := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	direction = service.player.idle_sprite.facing_direction(movement)
+	var point: Vector2 = service.player.global_position + direction * IslandFoliage.REACH
 	start_swing()
 	cooldown = IslandFoliage.COOLDOWN
 	if NetworkSession.online:
-		NetworkSession.command("chop",{"point":point,"index":slot})
-	else: service.get_parent().foliage.chop(service,point,slot)
+		NetworkSession.command("chop",{"point":point,"direction":direction,"index":slot})
+	else: service.get_parent().foliage.chop(service,point,slot,direction)
 	get_viewport().set_input_as_handled()
 
 func start_swing() -> void:

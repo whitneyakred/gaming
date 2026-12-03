@@ -527,7 +527,9 @@ func _handle_command(id: int, kind: String, args: Dictionary) -> void:
 	if player.island_challenge: return
 	match kind:
 		"chop":
-			if args.get("point") is Vector2: ship.foliage.chop(service,args.point,int(args.get("index",-1)))
+			if not args.get("point") is Vector2 or not args.get("index") is int: return
+			if args.has("direction") and not args.direction is Vector2: return
+			ship.foliage.chop(service,args.point,args.index,args.get("direction",Vector2.ZERO))
 		"marker":
 			if args.get("clear",false) is bool and args.get("clear",false): crew_markers.erase(id)
 			elif args.get("point") is Vector2 and args.point.is_finite() and MapState.world_bounds.has_point(args.point): crew_markers[id] = args.point
