@@ -1,7 +1,7 @@
 extends Node
 ## Desktop ENet co-op. Only the server changes world state and awards items.
 signal status_changed(message: String)
-const PROTOCOL := "holy-ship-coop-25"
+const PROTOCOL := "holy-ship-coop-26"
 var crew_markers: Dictionary = {}
 var loading_overlay: VoyageLoading
 const INPUT_REFRESH_INTERVAL := 0.5
@@ -45,6 +45,7 @@ var _trim_error := 0.0
 var _wheel_error := 0.0
 var _motion_buffer := preload("res://scripts/network/snapshot_buffer.gd").new()
 var _last_local_move := Vector2.ZERO
+var _last_local_sprint := false
 var _last_local_held := false
 var _last_local_blocked := false
 var _pagehide_callback: JavaScriptObject
@@ -298,7 +299,7 @@ func load_game() -> void:
 			var port_slots: Array[Dictionary] = []
 			port_slots.assign(_restored.get("port_storage", []))
 			VoyageState.get_ship_storage(18, 1).restore(port_slots)
-			if _restored.get("version", "") not in [PROTOCOL, "holy-ship-coop-24", "holy-ship-coop-23"]:
+			if _restored.get("version", "") not in [PROTOCOL, "holy-ship-coop-25", "holy-ship-coop-24", "holy-ship-coop-23"]:
 				VoyageState.get_ship_storage(18,1).add_items(ItemDatabase.get_item(&"pickaxe"),4)
 			var drops: Dictionary = VoyageState.floor_items.get("ship", {})
 			drops.merge(_restored.get("drops", {}), true)
@@ -629,12 +630,12 @@ func input_frames(batch: Array) -> void:
 		return
 	inputs[id].stamp = Time.get_ticks_msec()
 
-func _move_input(player: CharacterBody2D, move: Vector2, delta: float) -> void:
+func _move_input(player: CharacterBody2D, move: Vector2, delta: float, sprint: bool = false) -> void:
 	if player.active_station == ship.get_node("Helm"):
 		ship.set_wheel_angle(ship.wheel_angle_degrees + move.x * 165.0 * delta)
 	elif player.active_station == ship.get_node("Sail"):
 		ship.set_sail_angle(ship.sail_angle_degrees + move.x * 34.0 * delta)
-	player.move_crew(move, delta)
+	player.move_crew(move, delta, sprint)
 
 # The map suppresses walking, but does not release an occupied station.
 func _map_blocks_movement() -> bool:
@@ -669,22 +670,24 @@ func _physics_process(delta: float) -> void:
 			blocked = PauseMenu.is_paused() or _map_blocks_movement()
 		blocked = blocked or IslandChallenges.local_active() or VoyageTutorial.is_open(get_tree())
 		var move := Vector2.ZERO if blocked else Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var sprint: bool = not blocked and Input.is_action_pressed("sprint")
 		var held: bool = not blocked and not MapState.map_open and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 		if multiplayer.is_server():
-			inputs[local_id].merge({"move": move, "held": held, "blocked": blocked, "stamp": Time.get_ticks_msec()}, true)
+			inputs[local_id].merge({"move": move, "sprint": sprint, "held": held, "blocked": blocked, "stamp": Time.get_ticks_msec()}, true)
 		else:
 			_flush_local_selection()
 			_input_clock += delta
-			_predict_local(move, delta)
+			_predict_local(move, delta, sprint)
 			# Stationary frames need no simulation. Keep just the newest neutral frame.
 			if move == Vector2.ZERO and _last_local_move == Vector2.ZERO and not _input_batch.is_empty() and _input_batch.back().move == Vector2.ZERO:
 				_input_batch.clear()
-			_input_batch.append({"sequence": Engine.get_physics_frames(), "move": move, "held": held, "blocked": blocked})
-			if input_needs_send(move, held, blocked) or _input_batch.size() >= 6:
+			_input_batch.append({"sequence": Engine.get_physics_frames(), "move": move, "sprint": sprint, "held": held, "blocked": blocked})
+			if sprint != _last_local_sprint or input_needs_send(move, held, blocked) or _input_batch.size() >= 6:
 				_input_clock = 0
 				input_frames.rpc_id(1, _input_batch)
 				_input_batch.clear()
 			_last_local_move = move
+			_last_local_sprint = sprint
 			_last_local_held = held
 			_last_local_blocked = blocked
 	if not multiplayer.is_server():
@@ -715,13 +718,13 @@ func _physics_process(delta: float) -> void:
 		if service.hud.crafting_open and not service.near_crafting(): service.hud.close()
 		player.inventory_open = service.hud.storage_open or service.hud.grill_open or service.hud.crafting_open
 		if id == local_id:
-			_move_input(player, move, delta)
+			_move_input(player, move, delta, not blocked and data.get("sprint", false))
 		else:
 			var before_visual: Vector2 = player.visual_position()
 			var before_position: Vector2 = player.position
 			player.velocity = Vector2.ZERO
 			for frame: Dictionary in playback:
-				_move_input(player, Vector2.ZERO if blocked or frame.blocked else frame.move, 1.0 / Engine.physics_ticks_per_second)
+				_move_input(player, Vector2.ZERO if blocked or frame.blocked else frame.move, 1.0 / Engine.physics_ticks_per_second, frame.get("sprint", false))
 			if player.position != before_position:
 				player.smooth_remote_motion(before_visual, float(playback.size()) / Engine.physics_ticks_per_second)
 		player.get_node("CrewName").rotation = -player.global_rotation
@@ -1113,7 +1116,7 @@ func _interpolate(delta: float) -> void:
 				player.position = target
 			player.get_node("CrewName").rotation = -player.global_rotation
 
-func _predict_local(move: Vector2, delta: float) -> void:
+func _predict_local(move: Vector2, delta: float, sprint: bool = false) -> void:
 	var player: CharacterBody2D = players[local_id]
 	if player.access_motion != &"":
 		ship.get_node("SwimAccess").advance_guest_access(player, delta)
@@ -1130,12 +1133,12 @@ func _predict_local(move: Vector2, delta: float) -> void:
 	for frame: Dictionary in _prediction:
 		frame.trim += trim_correction
 		frame.wheel += wheel_correction
-	player.move_crew(move, delta)
+	player.move_crew(move, delta, sprint)
 	if player.active_station == ship.get_node("Sail"):
 		ship.set_sail_angle(ship.sail_angle_degrees + move.x * 34.0 * delta)
 	elif player.active_station == ship.get_node("Helm"):
 		ship.set_wheel_angle(ship.wheel_angle_degrees + move.x * 165.0 * delta)
-	_prediction.append({"sequence": Engine.get_physics_frames(), "move": move, "position": player.position, "trim": ship.sail_angle_degrees, "wheel": ship.wheel_angle_degrees})
+	_prediction.append({"sequence": Engine.get_physics_frames(), "move": move, "sprint": sprint, "position": player.position, "trim": ship.sail_angle_degrees, "wheel": ship.wheel_angle_degrees})
 	if _prediction.size() > 120: _prediction.pop_front()
 	if online and Time.get_ticks_msec() >= _access_retry_at:
 		var access: SwimAccess = ship.get_node("SwimAccess")
@@ -1196,7 +1199,7 @@ func _reconcile_local(entry: Dictionary, transition: bool) -> void:
 	# Large outages are bounded; do not spend an unbounded frame catching up.
 	if _prediction.size() <= MAX_REPLAY_FRAMES:
 		for frame: Dictionary in _prediction:
-			player.move_crew(frame.get("move", Vector2.ZERO), 1.0 / Engine.physics_ticks_per_second)
+			player.move_crew(frame.get("move", Vector2.ZERO), 1.0 / Engine.physics_ticks_per_second, frame.get("sprint", false))
 			frame.position = player.position
 			replayed_frames += 1
 	else:
@@ -1266,7 +1269,7 @@ func save_world() -> void:
 
 func load_world() -> void:
 	var data := VoyageSaves.world(VoyageSaves.selected)
-	if data.get("version") in [PROTOCOL, "holy-ship-coop-24", "holy-ship-coop-23", "holy-ship-coop-22", "holy-ship-coop-21", "holy-ship-coop-20", "holy-ship-coop-19", "holy-ship-coop-18", "holy-ship-coop-17", "holy-ship-coop-16", "holy-ship-coop-15", "holy-ship-coop-14", "holy-ship-coop-13", "holy-ship-coop-11", "holy-ship-coop-8", "holy-ship-coop-7", "holy-ship-coop-6", "holy-ship-coop-5", "holy-ship-coop-4", "holy-ship-coop-3", "holy-ship-coop-2", "holy-ship-coop-1"]:
+	if data.get("version") in [PROTOCOL, "holy-ship-coop-25", "holy-ship-coop-24", "holy-ship-coop-23", "holy-ship-coop-22", "holy-ship-coop-21", "holy-ship-coop-20", "holy-ship-coop-19", "holy-ship-coop-18", "holy-ship-coop-17", "holy-ship-coop-16", "holy-ship-coop-15", "holy-ship-coop-14", "holy-ship-coop-13", "holy-ship-coop-11", "holy-ship-coop-8", "holy-ship-coop-7", "holy-ship-coop-6", "holy-ship-coop-5", "holy-ship-coop-4", "holy-ship-coop-3", "holy-ship-coop-2", "holy-ship-coop-1"]:
 		_restored = data
 		accounts = data.get("accounts", {})
 
@@ -1319,6 +1322,7 @@ func leave(message: String = "") -> void:
 	_prediction.clear()
 	_prediction_error = Vector2.ZERO
 	_last_local_move = Vector2.ZERO
+	_last_local_sprint = false
 	_last_local_held = false
 	_last_local_blocked = false
 	_input_clock = 0.0

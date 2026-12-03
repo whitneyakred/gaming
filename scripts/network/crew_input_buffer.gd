@@ -17,7 +17,7 @@ func append(batch: Array) -> bool:
 		return false
 	var previous := received
 	for value: Variant in batch:
-		if not value is Dictionary or not value.get("sequence") is int or not value.get("move") is Vector2 or not value.get("held") is bool or not value.get("blocked") is bool:
+		if not value is Dictionary or not value.get("sequence") is int or not value.get("move") is Vector2 or not value.get("held") is bool or not value.get("blocked") is bool or (value.has("sprint") and not value.sprint is bool):
 			last_rejection = "field types"
 			rejected += 1
 			return false

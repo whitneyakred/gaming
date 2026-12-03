@@ -2,6 +2,8 @@ extends CharacterBody2D
 
 # Exposed as Walk Speed in the Inspector (pixels per second).
 @export var walk_speed: float = 145.0
+@export_range(1.0, 2.0, 0.05) var sprint_multiplier: float = 1.5
+var is_sprinting: bool = false
 @export var swim_speed: float = 65.0
 var is_overboard: bool = false
 var access_motion: StringName = &""
@@ -99,7 +101,7 @@ func _grant_starting_inventory() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if not NetworkSession.online or minigame_avatar:
-		move_crew(Input.get_vector("move_left", "move_right", "move_up", "move_down"), _delta)
+		move_crew(Input.get_vector("move_left", "move_right", "move_up", "move_down"), _delta, Input.is_action_pressed("sprint"))
 	capture_walk_sample()
 
 func interpolates_walk() -> bool:
@@ -180,14 +182,16 @@ func smooth_remote_motion(previous_visual: Vector2, duration: float) -> void:
 func visual_position() -> Vector2:
 	return global_position + presentation_offset + _walk_offset
 
-func move_crew(direction: Vector2, _delta: float) -> void:
+func move_crew(direction: Vector2, _delta: float, sprint_requested: bool = false) -> void:
+	is_sprinting = false
 	if tutorial_open or health <= 0 or using_station or inventory_open or island_challenge or access_motion != &"":
 		velocity = Vector2.ZERO
 		return
-	# Read WASD / arrow keys; diagonal movement stays the same speed.
+	is_sprinting = sprint_requested and direction.length_squared() > 0.0 and (not is_overboard or on_land)
+	var land_speed := walk_speed * (sprint_multiplier if is_sprinting else 1.0)
 
 	if is_overboard:
-		velocity = direction * (walk_speed if on_land else swim_speed)
+		velocity = direction * (land_speed if on_land else swim_speed)
 		var next := global_position + velocity * _delta
 		var ship := get_parent() as Ship
 		if ship:
@@ -201,7 +205,7 @@ func move_crew(direction: Vector2, _delta: float) -> void:
 		velocity = (next-global_position)/maxf(_delta,0.000001)
 		global_position = next
 		return
-	velocity = direction * walk_speed
+	velocity = direction * land_speed
 	# Explicit delta is essential during replay: move_and_slide chooses its time
 	# step from the current engine callback, which can be render rather than physics
 	# when an ENet snapshot arrives. Host, guest, and replay use this same sweep.

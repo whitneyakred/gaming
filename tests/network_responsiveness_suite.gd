@@ -157,13 +157,16 @@ func run() -> void:
 	for tick in 240:
 		await get_tree().physics_frame
 		var direction := Vector2.RIGHT if tick < 80 else (Vector2.LEFT if tick < 160 else Vector2.ZERO)
-		NetworkSession._predict_local(direction, 1.0 / 60)
-		pending.append(frame(Engine.get_physics_frames(), direction))
+		var sprint := tick < 40 or (tick >= 100 and tick < 140)
+		NetworkSession._predict_local(direction, 1.0 / 60, sprint)
+		var sample := frame(Engine.get_physics_frames(), direction)
+		sample["sprint"] = sprint
+		pending.append(sample)
 		if tick % 6 == 0 and pending.size() > 12 and not (tick >= 100 and tick < 118):
 			var batch: Array = []
 			while pending.size() > 12 and batch.size() < 12: batch.append(pending.pop_front())
 			buffer.append(batch)
-		for input: Dictionary in buffer.take(1.0 / 60): authority.move_crew(input.move, 1.0 / 60)
+		for input: Dictionary in buffer.take(1.0 / 60): authority.move_crew(input.move, 1.0 / 60, input.get("sprint", false))
 		if tick % 6 == 0 and buffer.acknowledged >= 0:
 			NetworkSession._reconcile_local({"position": authority.position, "ack": buffer.acknowledged, "station": ""}, false)
 			maximum_error = maxf(maximum_error, NetworkSession.last_correction)

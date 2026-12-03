@@ -17,6 +17,7 @@ var visual_angles: Array[float] = []
 var visual_alpha: Array[float] = []
 @export var idle_food_seconds: float = 100.0
 @export var walking_food_seconds: float = 75.0
+@export var sprinting_food_seconds: float = 60.0
 @export var swimming_food_seconds: float = 38.0
 @export var regeneration_seconds: float = 12.0
 var ship_danger := 0.0
@@ -253,7 +254,7 @@ func advance_metabolism(id: int, delta: float) -> void:
 	player.eat_cooldown = maxf(0,player.eat_cooldown-delta)
 	var seconds := idle_food_seconds
 	if player.is_overboard and not player.on_land: seconds=swimming_food_seconds
-	elif player.velocity.length()>1: seconds=walking_food_seconds
+	elif player.velocity.length()>1: seconds=sprinting_food_seconds if player.is_sprinting else walking_food_seconds
 	player.hunger_clock += delta/seconds
 	while player.hunger_clock>=1.0:
 		player.hunger_clock-=1.0
