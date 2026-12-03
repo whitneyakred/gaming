@@ -293,7 +293,9 @@ func _draw_skull() -> void:
 	_skull.draw_style_box(_reset_stone_style(), Rect2(-23, -35, 46, 42))
 	var center := Vector2(0, -15)
 	_skull.draw_arc(center, 12, deg_to_rad(-45), deg_to_rad(235), 20, Color("f6e5b8"), 4, true)
-	_skull.draw_colored_polygon(PackedVector2Array([Vector2(-16, -18), Vector2(-4, -20), Vector2(-10, -9)]), Color("f6e5b8"))
+	var end := center + Vector2.from_angle(deg_to_rad(235)) * 12.0
+	var tangent := Vector2.from_angle(deg_to_rad(325))
+	_skull.draw_colored_polygon(PackedVector2Array([end + tangent * 5, end - tangent * 5 + tangent.orthogonal() * 5, end - tangent * 5 - tangent.orthogonal() * 5]), Color("f6e5b8"))
 
 func _reset_stone_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()

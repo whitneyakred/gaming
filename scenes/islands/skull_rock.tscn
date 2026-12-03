@@ -14,7 +14,7 @@ size = Vector2(110, 40)
 script = ExtResource("game")
 time_limit_seconds = 90.0
 intro_message = "Push the boulders onto the plates to open the shrine!
-Stuck? Press E at the skull to reset."
+Stuck? Press E at the reset arrow to reset."
 intro_message_seconds = 4.0
 win_message = "You escaped Skull Rock with the idol's gold!"
 incomplete_message = "The idol is still in the shrine!"
