@@ -40,7 +40,7 @@ export async function launchGame(config, assets) {
       bar.value = downloaded; bar.max = total;
       detail.textContent = `${(downloaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB · ${Math.min(100, Math.floor(downloaded / total * 100))}%`;
     };
-    stage.textContent = 'Loading engine, artwork & music';
+    stage.textContent = 'Loading artwork & music';
     const wasm = downloadAsset(assets.wasm, { progress });
     // Attach a rejection handler immediately, even if the engine has not requested it yet.
     wasm.catch(() => {});
@@ -50,8 +50,8 @@ export async function launchGame(config, assets) {
     // Load explicitly so network failures are reported before Godot's init wrapper.
     await Promise.all([engine.load('index').then(() => engine.init('index')), pack]);
     delete window.holyShipLoadWasm;
-    stage.textContent = 'Preparing your voyage';
-    detail.textContent = 'Starting the game and preparing the title screen…';
+    stage.textContent = 'Starting game';
+    detail.textContent = '';
     bar.removeAttribute('value');
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     await engine.start({ args: ['--main-pack', 'index.pck', ...(config.args || [])] });
