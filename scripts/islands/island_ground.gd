@@ -190,6 +190,10 @@ func add_habitat(plants: Array[Dictionary]) -> void:
 		var paint := ShaderMaterial.new()
 		paint.shader = TRAIL
 		paint.set_shader_parameter("paint_pattern", PAINT_PATTERN)
+		# Meadow/forest paths stay connected through the grassy court. Sand and
+		# stone courts absorb their paths at the shared painted floor boundary.
+		var style := IslandHabitat.floor_style(scene_path)
+		paint.set_shader_parameter("clip_at_clearing", not style.has("light") and style.mode != 2)
 		paint.set_shader_parameter("offset",land.material.get_shader_parameter("offset"))
 		if clearing_radius != Vector2.ZERO: _set_clearing_uniforms(paint)
 		else:

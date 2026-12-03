@@ -31,10 +31,7 @@ uniform float rock_amount = 0.0;
 
 group_uniforms clearing;
 uniform bool has_clearing = false;
-uniform vec2 clearing_pos = vec2(700.0, 570.0);
-uniform vec2 clearing_neg = vec2(700.0, 570.0);
-uniform vec4 clearing_wobble = vec4(0.0);
-uniform float clearing_exponent = 3.2;
+#include "res://shaders/island_clearing.gdshaderinc"
 // 0 mottled (sand/meadow/forest/dirt), 1 paved stones, 2 marsh with puddles.
 uniform int floor_mode = 0;
 uniform vec3 floor_base : source_color = vec3(0.945, 0.859, 0.796);
@@ -69,14 +66,16 @@ void fragment() {
   if (fine < light_amount) c = grass_light;
  }
  if (has_clearing) {
-  // A cheap rounded rectangle keeps the full gameplay court open. This is
-  // presentation only; coast, arena collision and seeds are unchanged.
-  vec2 radius = vec2(world.x >= 0.0 ? clearing_pos.x : clearing_neg.x, world.y >= 0.0 ? clearing_pos.y : clearing_neg.y);
-  vec2 u = abs(world) / radius;
-  float n = max(u.x,u.y) + min(u.x,u.y) * 0.18;
-  if (n < 1.02 + (broad-0.5)*0.14) {
+  // Skip clearing math outside its maximum footprint. Paths use this exact
+  // boundary too, so their ends overlap the solid floor instead of stopping short.
+  vec2 radius = max(clearing_pos,clearing_neg)*1.7;
+  float n = 2.0;
+  if (all(lessThan(abs(world),radius))) n = clearing_distance(world,q);
+  float floor_mask = 1.0-paint_step(n,1.04,0.04,px);
+  if (floor_mask > 0.5) {
    c = mix(floor_base,floor_patch,paint_step(broad,0.56,0.02,px));
    if (fine > 0.74) c = floor_dark;
+   if (floor_has_light && fine < 0.26) c = floor_light;
    if (floor_mode == 1) {
     vec2 stone = paint_paving(q/9.0);
     if (stone.x < 0.085) c = floor_line;

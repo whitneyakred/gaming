@@ -85,4 +85,16 @@ func check_rendering(ship: Ship, islands: Array[GeneratedIsland]) -> void:
 	await get_tree().create_timer(0.3).timeout
 	if not OS.has_feature("web"):
 		get_viewport().get_texture().get_image().save_png("res://.godot/demo-natural-wide.png")
+	camera.global_position = islands[0].global_position
+	camera.reset_smoothing()
+	await get_tree().create_timer(0.3).timeout
+	await sample("clearing_joins")
+	if not OS.has_feature("web"):
+		get_viewport().get_texture().get_image().save_png("res://.godot/demo-clearing-joins.png")
+	if not OS.has_feature("web"):
+		for index in [1,3]:
+			camera.global_position = islands[index].global_position
+			camera.reset_smoothing()
+			await get_tree().create_timer(0.2).timeout
+			get_viewport().get_texture().get_image().save_png("res://.godot/demo-clearing-%s.png" % index)
 	print("DIRECT TERRAIN checks PASS; idle foliage redraws=",later_redraws-redraws)

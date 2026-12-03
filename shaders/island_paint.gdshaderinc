@@ -13,7 +13,7 @@ float paint_hash(vec2 p) {
 }
 
 float paint_noise(vec2 p) {
-	return texture(paint_pattern, (p + 0.5) / 128.0).r;
+	return texture(paint_pattern, (p * 8.0 + 0.5) / 512.0).r;
 }
 
 // Three octaves: broad blob plus a little lumpy edge detail.

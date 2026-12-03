@@ -11,7 +11,7 @@ Prop collision disappears with the props, so clients and relay now use protocol 
 protocol 26 saves remain readable. Old and new clients must not share a session.
 
 The ground draws directly with persistent mesh buffers, two shared noise texture
-samples and simple palette regions. A shared 128x128 seamless noise texture
+samples and simple palette regions. A shared 512x512 seamless noise texture
 replaces repeated procedural fractal computation. The moving viewport cache is
 removed: there are no terrain rebakes or cache boundaries during travel/zoom.
 This removes the cache-edge seam mechanism visible in the reported screenshot.
@@ -64,3 +64,20 @@ terrain views in `.godot`, verifies direct rendering with no terrain SubViewport
 or prop sprites, and verifies zero idle foliage redraws. Browser profiling used
 a temporary entry scene removed before the production export. Tests and benchmark
 entry scenes are not included in the website build.
+
+## Connected clearing follow-up
+
+The first simplification changed the land's clearing outline without changing the
+path's clipping outline. Land and paths now share island_clearing.gdshaderinc and
+the original asymmetric rounded shape. Paths overlap solid sand/stone floors;
+paths on meadow, forest and marsh continue to their common center. The painted
+shape remains presentation-only and does not change collision or network data.
+
+Noise uses more samples per noise cell in the shared texture to remove angular
+interpolation artifacts; no per-pixel fractal generation or viewport cache returns.
+Clearing calculations skip the guaranteed solid interior and the distant exterior.
+Rendered inspection covers meadow junctions, sand and stone clearing entrances,
+and close/wide terrain views. On the same 1280x720 software Chrome stress test,
+walking median was 35.0 ms, second teleport median 33.2 ms, first teleport peak
+99 ms, and the central meadow junction median 37.5 ms. Node count remains 865.
+These are stress-test samples, not guarantees for player devices.
