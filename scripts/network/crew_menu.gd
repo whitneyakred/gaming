@@ -333,7 +333,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func start_solo() -> void:
-	HarborService.cancel_browse()
-	if HarborService.busy or NetworkSession.online: return
+	if NetworkSession.online:
+		if NetworkSession.world_ready: return
+		NetworkSession.leave("", false)
+	HarborService.cancel_pending()
+	NetworkSession.set_status("")
 	hide()
 	solo_requested.emit()

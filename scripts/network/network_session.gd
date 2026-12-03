@@ -1275,7 +1275,7 @@ func load_world() -> void:
 		_restored = data
 		accounts = data.get("accounts", {})
 
-func leave(message: String = "") -> void:
+func leave(message: String = "", return_to_title: bool = true) -> void:
 	if is_instance_valid(loading_overlay): loading_overlay.queue_free()
 	save_world()
 	if internet:
@@ -1334,7 +1334,7 @@ func leave(message: String = "") -> void:
 	local_id = 1
 	PauseMenu.resume()
 	set_status(message)
-	if not dedicated:
+	if not dedicated and return_to_title:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/menus/title_screen.tscn")
 
 func _exit_tree() -> void:

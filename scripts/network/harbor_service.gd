@@ -74,8 +74,15 @@ func call_api(path: String, data: Dictionary = {}) -> Dictionary:
 	if request == http: request = null
 	http.queue_free()
 	if int(response[0]) != HTTPRequest.RESULT_SUCCESS: return {"error": "The harbor did not respond. Please try again."}
-	var decoded: Variant = JSON.parse_string((response[3] as PackedByteArray).get_string_from_utf8())
-	if not decoded is Dictionary: return {"error": "The harbor is temporarily unavailable. Please try again."}
+	# Quota and gateway failures often return HTML/plain text, not JSON.
+	# JSON.parse_string logs an engine error for these expected failures.
+	var parser := JSON.new()
+	if parser.parse((response[3] as PackedByteArray).get_string_from_utf8()) != OK:
+		return {"error": "The online harbor is unavailable. You can still Play Solo."}
+	var decoded: Variant = parser.data
+	if not decoded is Dictionary: return {"error": "The online harbor is unavailable. You can still Play Solo."}
+	if int(response[1]) < 200 or int(response[1]) >= 300:
+		return {"error": decoded.error if decoded.get("error") is String else "The online harbor is unavailable. You can still Play Solo."}
 	return decoded
 
 func browse() -> void:
@@ -97,8 +104,16 @@ func browse() -> void:
 		status(str(result.error))
 		return
 	_browse_failures = 0
+	var entries: Variant = result.get("crews")
+	if not entries is Array:
+		status("The harbor returned an invalid crew list. You can still Play Solo.")
+		return
+	for entry: Variant in entries:
+		if not entry is Dictionary or not entry.get("id") is String or not entry.get("title") is String or (not entry.get("count") is float and not entry.get("count") is int) or (entry.has("locked") and not entry.locked is bool):
+			status("The harbor returned an invalid crew list. You can still Play Solo.")
+			return
 	crews.clear()
-	for crew: Dictionary in result.get("crews", []):
+	for crew: Dictionary in entries:
 		if int(crew.get("count", 0)) > 0: crews[str(crew.id)] = crew
 	status("Choose a voyage to join." if not crews.is_empty() else "")
 
@@ -109,26 +124,42 @@ func cancel_browse() -> void:
 		busy = false
 		operation = ""
 
+func cancel_pending() -> void:
+	# Invalidate late HTTP replies before leaving; they must never pull solo into co-op.
+	generation += 1
+	busy = false
+	operation = ""
+	leave()
+
 func host(title: String, password: String) -> void:
 	if busy or NetworkSession.online or not available(): return
 	busy = true
 	operation = "host"
+	generation += 1
+	var current := generation
 	status("Launching your voyage…")
 	var result := await call_api("/api/crews", {"title": title, "password": password, "token": NetworkSession.local_token, "protocol": NetworkSession.PROTOCOL})
-	await connect_result(result, true, title, password)
+	if current != generation: return
+	await connect_result(result, true, title, password, current)
 
 func join_crew(id: String, password: String) -> void:
 	if busy or NetworkSession.online or not available(): return
 	busy = true
 	operation = "join"
+	generation += 1
+	var current := generation
 	status("Joining the voyage…")
 	var result := await call_api("/api/crews/" + id.uri_encode() + "/join", {"password": password, "token": NetworkSession.local_token, "protocol": NetworkSession.PROTOCOL})
+	if current != generation: return
 	if result.has("error") and "ended" in str(result.error):
 		crews.erase(id)
 		changed.emit()
-	await connect_result(result, false, "", password)
+	await connect_result(result, false, "", password, current)
 
-func connect_result(result: Dictionary, hosting: bool, title: String, password: String) -> void:
+func connect_result(result: Dictionary, hosting: bool, title: String, password: String, current: int = -1) -> void:
+	if current < 0: current = generation
+	if not result.has("error") and (not result.get("id") is String or not result.get("ticket") is String):
+		result = {"error": "The harbor returned an invalid connection. You can still Play Solo."}
 	if result.has("error"):
 		busy = false
 		operation = ""
@@ -145,6 +176,7 @@ func connect_result(result: Dictionary, hosting: bool, title: String, password: 
 		while peer.state == MultiplayerPeer.CONNECTION_CONNECTING:
 			peer.advance()
 			await get_tree().process_frame
+			if current != generation: return
 	busy = false
 	operation = ""
 	if code != OK or peer.state != MultiplayerPeer.CONNECTION_CONNECTED:
