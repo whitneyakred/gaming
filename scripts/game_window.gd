@@ -7,6 +7,15 @@ var preferences: Dictionary = DEFAULTS.duplicate()
 var settings_path: String = "user://settings.cfg"
 var sound_player: AudioStreamPlayer
 var music_player: AudioStreamPlayer
+var low_health_player: AudioStreamPlayer
+var island_music_player: AudioStreamPlayer
+var _first_music_island: StringName = &""
+var _island_music_active: bool = false
+var _low_health_active: bool = false
+var _health_music_tween: Tween
+@export_range(0.1, 3.0, 0.1) var health_music_fade_seconds: float = 1.0
+@export_range(0.01, 0.5, 0.01) var low_health_attack_seconds: float = 0.12
+@export_range(0.0, 6.0, 0.5) var low_health_boost_db: float = 3.0
 var _sounds: Dictionary = {}
 var _save_timer: Timer
 var _focused: bool = true
@@ -44,6 +53,18 @@ func _ready() -> void:
 	music_player.bus = &"Music"
 	add_child(music_player)
 	music_player.finished.connect(_next_voyage_track)
+	low_health_player = AudioStreamPlayer.new()
+	low_health_player.bus = &"Music"
+	low_health_player.stream = load("res://assets/audio/low_health.ogg")
+	(low_health_player.stream as AudioStreamOggVorbis).loop = true
+	low_health_player.volume_linear = 0.0
+	add_child(low_health_player)
+	island_music_player = AudioStreamPlayer.new()
+	island_music_player.bus = &"Music"
+	island_music_player.stream = load("res://assets/audio/first_island.ogg")
+	(island_music_player.stream as AudioStreamOggVorbis).loop = true
+	island_music_player.volume_linear = 0.0
+	add_child(island_music_player)
 	_sounds["hover"] = _menu_sound("hover")
 	_sounds["click"] = _menu_sound("click")
 	_sounds["grill_place"] = _grill_sound(false)
@@ -114,6 +135,71 @@ func apply_preferences(changed_key: String = "") -> void:
 		if not OS.has_feature("web"):
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if preferences.vsync else DisplayServer.VSYNC_DISABLED)
 
+func _process(_delta: float) -> void:
+	if not _voyage_music_requested or _quitting: return
+	var player: Node
+	var ship: Ship
+	if NetworkSession.online:
+		# Scene changes can free the old crew before the session replaces its references.
+		if is_instance_valid(NetworkSession.players.get(NetworkSession.local_id)):
+			player = NetworkSession.players.get(NetworkSession.local_id)
+		if is_instance_valid(NetworkSession.ship):
+			ship = NetworkSession.ship as Ship
+	else:
+		var scene := get_tree().current_scene
+		if scene is Ship:
+			ship = scene
+			player = ship.player
+		elif scene is IslandGame: player = scene.player
+		elif scene != null:
+			ship = scene.get_node_or_null("Ship") as Ship
+			if ship != null: player = ship.player
+	var on_first_island := false
+	if is_instance_valid(ship) and is_instance_valid(player) and player.on_land:
+		if _first_music_island == &"":
+			for island in ship.get_islands():
+				if island.contains_land(player.global_position):
+					_first_music_island = island.name
+					break
+		var first := ship.get_island(_first_music_island)
+		on_first_island = first != null and first.contains_land(player.global_position)
+	if on_first_island != _island_music_active:
+		_island_music_active = on_first_island
+		_transition_music(health_music_fade_seconds)
+	# Each HUD heart contains three health points; zero means dead.
+	_set_low_health_music(is_instance_valid(player) and player.health > 0 and player.health <= 3)
+
+func _set_low_health_music(active: bool) -> void:
+	if active == _low_health_active: return
+	_low_health_active = active
+	_transition_music(low_health_attack_seconds if active else health_music_fade_seconds)
+
+func _transition_music(duration: float) -> void:
+	if _health_music_tween != null: _health_music_tween.kill()
+	if _low_health_active and not low_health_player.playing: low_health_player.play()
+	if _island_music_active and not island_music_player.playing: island_music_player.play()
+	_health_music_tween = create_tween().set_parallel(true)
+	_health_music_tween.tween_property(music_player, "volume_linear", 0.0 if _low_health_active or _island_music_active else 1.0, duration)
+	_health_music_tween.tween_property(island_music_player, "volume_linear", 1.0 if _island_music_active and not _low_health_active else 0.0, duration)
+	_health_music_tween.tween_property(low_health_player, "volume_linear", db_to_linear(low_health_boost_db) if _low_health_active else 0.0, duration)
+	if not _low_health_active:
+		_health_music_tween.finished.connect(func() -> void: low_health_player.stop())
+	if not _island_music_active:
+		_health_music_tween.finished.connect(func() -> void: island_music_player.stop())
+
+func _reset_health_music() -> void:
+	if _health_music_tween != null: _health_music_tween.kill()
+	_low_health_active = false
+	_island_music_active = false
+	_first_music_island = &""
+	if is_instance_valid(island_music_player):
+		island_music_player.stop()
+		island_music_player.volume_linear = 0.0
+	if is_instance_valid(low_health_player):
+		low_health_player.stop()
+		low_health_player.volume_linear = 0.0
+	if is_instance_valid(music_player): music_player.volume_linear = 1.0
+
 func _input(event: InputEvent) -> void:
 	# Browser audio unlock must happen during a real user gesture.
 	if (_menu_music_requested or _voyage_music_requested) and not _music_started and ((event is InputEventMouseButton and event.pressed) or (event is InputEventKey and event.pressed)):
@@ -149,6 +235,7 @@ func _begin_menu_music() -> void:
 		_music_started = true
 
 func start_menu_music() -> void:
+	_reset_health_music()
 	if not _menu_music_requested:
 		music_player.stop()
 		music_player.stream = load("res://assets/audio/menu_theme.ogg")
@@ -160,6 +247,7 @@ func start_menu_music() -> void:
 	_begin_menu_music()
 
 func stop_menu_music() -> void:
+	_reset_health_music()
 	_menu_music_requested = false
 	_voyage_music_requested = false
 	music_player.stop()
@@ -198,6 +286,7 @@ func _exit_tree() -> void:
 	shutdown_audio()
 
 func shutdown_audio() -> void:
+	_reset_health_music()
 	_voyage_tracks.clear()
 	if is_instance_valid(music_player):
 		music_player.stop()
