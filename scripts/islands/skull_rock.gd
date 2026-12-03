@@ -5,10 +5,10 @@ extends IslandGame
 ## Walk into a boulder to push it one square (it only moves if the square
 ## behind it is free). Cover every pressure plate to open the shrine gate,
 ## then grab the idol inside: 5-30 gold coins go into your bag.
-## Stuck? Press E at the skull stone to put the boulders back (costs time).
+## Stuck? Press E at the reset stone to put the boulders back (costs time).
 ##
 ## Scene setup: the Courtyard marker is the centre of the boulder grid and the
-## Skull marker is the reset stone. Cells are (column, row) from the
+## Circular-arrow marker is the reset stone. Cells are (column, row) from the
 ## courtyard's top-left. The gate is in the top wall above `gate_column`, the
 ## way in is in the bottom wall below it.
 
@@ -289,4 +289,16 @@ func _draw_boulder(boulder: StaticBody2D) -> void:
 
 
 func _draw_skull() -> void:
-	MinigameArt.draw_cell(_skull, ART, 4, Rect2(-27, -42, 54, 54))
+	# A high-contrast circular arrow reads as reset even at the small world scale.
+	_skull.draw_style_box(_reset_stone_style(), Rect2(-23, -35, 46, 42))
+	var center := Vector2(0, -15)
+	_skull.draw_arc(center, 12, deg_to_rad(-45), deg_to_rad(235), 20, Color("f6e5b8"), 4, true)
+	_skull.draw_colored_polygon(PackedVector2Array([Vector2(-16, -18), Vector2(-4, -20), Vector2(-10, -9)]), Color("f6e5b8"))
+
+func _reset_stone_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("68734e")
+	style.border_color = Color("343e30")
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(6)
+	return style

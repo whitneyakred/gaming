@@ -63,7 +63,7 @@ func _ready() -> void:
 		options.add_child(button)
 		buttons.append(button)
 	var heading := Label.new()
-	heading.text = "Play minigame | art status"
+	heading.text = "Play minigame"
 	options.add_child(heading)
 	var listed: Array[String] = []
 	for island in ship.get_islands():
@@ -71,7 +71,7 @@ func _ready() -> void:
 		listed.append(island.scene)
 		var button := Button.new()
 		var title: String = {"island": "Coconut Island", "skull_rock": "Skull Rock Ruins"}.get(island.scene.get_file().get_basename(), island.scene.get_file().get_basename().capitalize())
-		button.text = title + (" [art ready]" if MinigameArt.has_art(island.scene) else " [review art]")
+		button.text = title
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_size_override("font_size", 13)
 		button.pressed.connect(play_minigame.bind(str(island.name)))
