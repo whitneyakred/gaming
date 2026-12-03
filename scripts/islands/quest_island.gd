@@ -154,6 +154,8 @@ func _draw_foundation() -> void:
 
 
 func _near_local_crew() -> bool:
+	# Quest signals can arrive while an island is leaving the scene tree.
+	if not is_inside_tree(): return false
 	var scene := get_tree().current_scene
 	var ship := scene as Ship
 	if ship == null and scene != null: ship = scene.get_node_or_null("Ship") as Ship

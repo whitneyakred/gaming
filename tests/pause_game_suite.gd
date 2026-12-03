@@ -167,6 +167,8 @@ func _test_pause_freezes_ship() -> void:
 # Row "Pause-game: island timer frozen" (integration).
 func _test_island_timer_frozen() -> void:
 	var island := (await _open("res://scenes/islands/crab_cove.tscn")) as IslandGame
+	# Islands wait for the briefing's Ready action before gameplay begins.
+	island.start_game()
 	await _wait(0.5)
 	_check(island.time_remaining < island.time_limit_seconds, "Setup: the island timer must be counting down")
 
@@ -185,6 +187,7 @@ func _test_island_timer_frozen() -> void:
 # island behind the pause screen.
 func _test_island_exit_waits_for_resume() -> void:
 	var island := (await _open("res://scenes/islands/crab_cove.tscn")) as IslandGame
+	island.start_game()
 	island.win()
 	PauseMenu.pause()
 	await _wait(island.win_delay_seconds + 1.0)

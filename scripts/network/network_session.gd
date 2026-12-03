@@ -667,7 +667,7 @@ func _physics_process(delta: float) -> void:
 		var blocked: bool = PauseMenu.is_paused() or _map_blocks_movement() or not DisplayServer.window_is_focused()
 		if DisplayServer.get_name() == "headless" or "--settings-test" in OS.get_cmdline_user_args():
 			blocked = PauseMenu.is_paused() or _map_blocks_movement()
-		blocked = blocked or IslandChallenges.local_active()
+		blocked = blocked or IslandChallenges.local_active() or VoyageTutorial.is_open(get_tree())
 		var move := Vector2.ZERO if blocked else Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		var held: bool = not blocked and not MapState.map_open and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 		if multiplayer.is_server():

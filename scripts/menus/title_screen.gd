@@ -31,7 +31,9 @@ func _ready() -> void:
 	flooded.shader = preload("res://shaders/wreck_waterline.gdshader")
 	flooded.set_shader_parameter("ocean_texture", preload("res://assets/menus/title_ocean.png"))
 	logo_ship.material = flooded
-	play_button.action = func() -> void: crew_menu.open()
+	play_button.action = func() -> void:
+		VoyageTutorial.requested = true
+		crew_menu.open()
 	$Composition/SettingsButton.action = func() -> void: settings.open()
 	$Composition/CustomizeButton.action = open_customize
 	$ProfileOverlay/ProfileCard/Rows/DoneButton.action = close_customize
@@ -135,6 +137,7 @@ func start_voyage() -> void:
 	await get_tree().process_frame
 	GameWindow.start_voyage_music()
 	get_tree().scene_changed.connect(loading.queue_free,CONNECT_ONE_SHOT)
+	VoyageTutorial.requested = true
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 func quit_game() -> void:

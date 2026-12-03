@@ -383,11 +383,20 @@ func host_tests() -> void:
 	var token: String = NetworkSession.identities[alpha].token
 	var inventory := a.inventory.capture()
 	phase("reconnect")
-	await wait(3)
 	var restored: InventoryService
-	for id: int in NetworkSession.identities:
-		if NetworkSession.identities[id].token == token and NetworkSession.services.has(id): restored = NetworkSession.services[id]
+	# Rejoining includes loading the voyage; wait for the service, not a fixed delay.
+	for attempt in 100:
+		for id: int in NetworkSession.identities:
+			if id != alpha and NetworkSession.identities[id].token == token and NetworkSession.services.has(id): restored = NetworkSession.services[id]
+		if restored != null:
+			var buffer := NetworkSession._crew_buffers.get(restored.network_id) as CrewInputBuffer
+			if buffer != null and buffer.received >= 0: break
+			restored = null # The host spawned this crew, but the guest is still loading.
+		await wait(0.1)
 	check(restored != null and restored.inventory.capture() == inventory, "Reconnect restores inventory without duplicating starter tools")
+	if restored == null:
+		phase("done")
+		return
 	var survival: SurvivalWorld = ship.survival
 	restored.player.set_overboard(true)
 	restored.player.global_position = Vector2(1500,0)
@@ -481,6 +490,11 @@ func client_tests() -> void:
 					Input.action_release("move_right")
 			"chest":
 				if role == "Beta":
+					# The phase file can advance before this client's next host snapshot.
+					for attempt in 40:
+						var entry: Dictionary = NetworkSession._last_snapshot.get("crew", {}).get(NetworkSession.local_id, {})
+						if int(entry.get("selected", -1)) == 2: break
+						await wait(0.05)
 					check(service.hud.selected == 2, "Local selection survives intervening host snapshots")
 					check(NetworkSession._last_snapshot.crew[NetworkSession.local_id].selected == 2, "Coalesced scroll selection reaches the host")
 					service.hud.select_slot(0)
