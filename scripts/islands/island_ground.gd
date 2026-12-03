@@ -15,6 +15,7 @@ var cover: IslandGroundCover
 var decor: IslandDecor
 var scene_path := ""
 var decoration_ms := 0.0
+var ground_cache: IslandGroundCache
 
 func ring(points: PackedVector2Array, distance: float) -> PackedVector2Array:
 	var result := PackedVector2Array()
@@ -33,7 +34,7 @@ const MEADOWS := [
 	[0.42, 0.14, 0.04, 0.12, 140.0],
 	[0.30, 0.22, 0.12, 0.16, 165.0],
 ]
-var land: Polygon2D
+var land: MeshInstance2D
 var clearing_radius := Vector2.ZERO
 var arena_half := Vector2.ZERO
 var beach_width := 150.0
@@ -131,7 +132,7 @@ func build(coast: PackedVector2Array, seed_value: int, clearing: bool, half := V
 
 
 ## Concentric rings from the coast inward; vertex red = inland distance / 1000.
-func _land_mesh(coast: PackedVector2Array) -> Polygon2D:
+func _land_mesh(coast: PackedVector2Array) -> MeshInstance2D:
 	var points := PackedVector2Array()
 	var colors := PackedColorArray()
 	var count := coast.size()
@@ -151,11 +152,23 @@ func _land_mesh(coast: PackedVector2Array) -> Polygon2D:
 	var last := (LAND_RINGS.size()-1)*count
 	for i in count:
 		faces.append(PackedInt32Array([last+i,last+(i+1)%count,points.size()-1]))
-	var mesh := Polygon2D.new()
+	var indices := PackedInt32Array()
+	# Persistent mesh buffers survive moving the static ground into/out of the
+	# cache viewport. Transient Polygon2D buffers were invalidly reused by WebGL.
+	for face in faces:
+		var outline := PackedVector2Array()
+		for index in face: outline.append(points[index])
+		for index in Geometry2D.triangulate_polygon(outline): indices.append(face[index])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var surface := ArrayMesh.new()
+	surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mesh := MeshInstance2D.new()
 	mesh.name = "Land"
-	mesh.polygon = points
-	mesh.vertex_colors = colors
-	mesh.polygons = faces
+	mesh.mesh = surface
 	return mesh
 
 
@@ -195,3 +208,14 @@ func add_habitat(plants: Array[Dictionary]) -> void:
 		var island := get_parent() as WorldIsland
 		decor.build(self,plants,island.dock_offset if island != null else Vector2.INF)
 	decoration_ms = (Time.get_ticks_usec()-started)/1000.0
+	var static_layers: Array[Node2D] = [land]
+	for child in get_children():
+		if child is Line2D: static_layers.append(child)
+	var bounds := Rect2(coast_points[0], Vector2.ZERO)
+	for point in coast_points: bounds = bounds.expand(point)
+	ground_cache = IslandGroundCache.new()
+	ground_cache.name = "GroundCache"
+	add_child(ground_cache)
+	# The cache replaces ground/path layers below plants and set dressing.
+	move_child(ground_cache, get_children().find(land) + 1)
+	ground_cache.configure(static_layers, bounds.grow(2.5))
