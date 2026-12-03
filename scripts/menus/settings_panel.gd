@@ -27,7 +27,6 @@ func _ready() -> void:
 	rows.add_theme_constant_override("separation", 14)
 	box.add_child(rows)
 	rows.add_child(HarborTheme.label("SHIP'S SETTINGS", 30))
-	rows.add_child(HarborTheme.label("Make yourself at home. Changes are saved automatically.", 16, HarborTheme.MUTED))
 	_tabs = TabContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tabs.custom_minimum_size.y = 330

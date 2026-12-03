@@ -162,6 +162,7 @@ func _draw() -> void:
 			Color("#ffdc78"))
 
 	draw_rect(rect, Color("d5bc84"), false, 3.0)
+	draw_string(font, Vector2(rect.position.x, rect.end.y + 28), "Click to place marker", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 16, Color.WHITE)
 	draw_string(font, Vector2(rect.position.x, rect.position.y - 20), "Find all 3 keys to open the gate at Paradise.", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 16, Color.WHITE)
 	for i in 3:
 		var metal: String = ["bronze", "silver", "gold"][i]

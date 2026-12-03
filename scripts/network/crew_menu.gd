@@ -276,7 +276,7 @@ func _build_mode_picker(card: PanelContainer) -> void:
 	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mode_rows.add_child(center)
 	var choices := VBoxContainer.new()
-	choices.add_theme_constant_override("separation", 22)
+	choices.add_theme_constant_override("separation", 14)
 	center.add_child(choices)
 	var solo := HarborTheme.button("Play Solo", start_solo)
 	solo.positive = true
@@ -284,14 +284,11 @@ func _build_mode_picker(card: PanelContainer) -> void:
 	solo.custom_minimum_size = Vector2(420, 80)
 	solo.add_theme_font_size_override("font_size", 30)
 	play_solo = solo
-	var offline := HarborTheme.label("Offline mode", 17, HarborTheme.MUTED)
-	offline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	choices.add_child(offline)
 	multiplayer_button = HarborTheme.button("Multiplayer alpha 0.0.1", open_multiplayer)
 	choices.add_child(multiplayer_button)
-	multiplayer_button.custom_minimum_size = Vector2(340, 48)
+	multiplayer_button.custom_minimum_size = Vector2(310, 42)
 	multiplayer_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	multiplayer_button.add_theme_font_size_override("font_size", 18)
+	multiplayer_button.add_theme_font_size_override("font_size", 17)
 	mode_rows.add_child(HarborTheme.button("Back", close))
 
 func open() -> void:
