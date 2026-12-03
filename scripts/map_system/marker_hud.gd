@@ -3,6 +3,21 @@ extends Control
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hint := Label.new()
+	hint.text = "M = Open Map"
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.add_theme_font_size_override("font_size", 16)
+	hint.add_theme_color_override("font_color", Color("f5e4c5"))
+	hint.add_theme_color_override("font_shadow_color", Color("142238"))
+	hint.add_theme_constant_override("shadow_offset_x", 1)
+	hint.add_theme_constant_override("shadow_offset_y", 1)
+	add_child(hint)
+	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	hint.offset_left = -220
+	hint.offset_top = -40
+	hint.offset_right = -18
+	hint.offset_bottom = -18
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 func _process(_delta: float) -> void:
 	visible = MapState.has_player_position and not MapState.map_open
 	if visible: queue_redraw()

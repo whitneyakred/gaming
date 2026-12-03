@@ -36,7 +36,6 @@ stretch_mode = 5
 [node name="Previous" type="Button" parent="Screen/Card"]
 layout_mode = 0
 text = "<"
-tooltip_text = "Previous page"
 
 [node name="Indicator" type="Label" parent="Screen/Card"]
 layout_mode = 0
@@ -48,7 +47,6 @@ mouse_filter = 2
 [node name="Next" type="Button" parent="Screen/Card"]
 layout_mode = 0
 text = ">"
-tooltip_text = "Next page"
 
 [node name="Start" type="Button" parent="Screen/Card"]
 layout_mode = 0
