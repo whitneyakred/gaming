@@ -93,6 +93,8 @@ func run() -> void:
 	service.inventory.remove(berry_slot,1)
 	service.hud.select_slot(slot)
 	player.global_position=tree.point+Vector2(0,40)
+	# Tool swings now follow the crew's facing, including touch input.
+	player.idle_sprite.facing = 3
 	var axe: AxeAction
 	for child in player.presentation.get_children():
 		if child is AxeAction: axe=child
