@@ -39,8 +39,10 @@ func _ready() -> void:
 	load_preferences(settings_path)
 	for bus_name in ["Music", "Effects"]:
 		if AudioServer.get_bus_index(bus_name) < 0:
-			AudioServer.add_bus()
+			# An explicit append index keeps Godot's web Sample buses in sync.
+			AudioServer.add_bus(AudioServer.bus_count)
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
+		AudioServer.set_bus_send(AudioServer.get_bus_index(bus_name), &"Master")
 	_save_timer = Timer.new()
 	_save_timer.one_shot = true
 	_save_timer.wait_time = 0.3
