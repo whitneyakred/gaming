@@ -289,6 +289,8 @@ func _exit_tree() -> void:
 
 func shutdown_audio() -> void:
 	_reset_health_music()
+	for player in [low_health_player, island_music_player]:
+		if is_instance_valid(player): player.stream = null
 	_voyage_tracks.clear()
 	if is_instance_valid(music_player):
 		music_player.stop()
