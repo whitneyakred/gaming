@@ -5,6 +5,14 @@ signal line_broken
 signal attempt_cancelled
 
 enum State { IDLE, CASTING, WAITING, BITE, REELING }
+# Reuse the inventory rod's actual painted pixels. This silhouette omits the
+# hanging inventory line/bobber; the live line starts at the rod tip below.
+const ROD_OUTLINE := [Vector2(458,218),Vector2(458,190),Vector2(487,128),Vector2(534,77),Vector2(586,43),Vector2(621,29),Vector2(645,32),Vector2(650,46),Vector2(635,59),Vector2(616,59),Vector2(573,92),Vector2(535,132),Vector2(511,170),Vector2(494,207),Vector2(485,222)]
+const ROD_GRIP := Vector2(480,200)
+const ROD_TIP := Vector2(638,44)
+const ROD_SCALE := 0.18
+var rod_points := PackedVector2Array()
+var rod_uv := PackedVector2Array()
 @export_range(80.0, 700.0) var cast_range: float = 360.0
 @export var minimum_cast_distance: float = 40.0
 @export var bite_wait: Vector2 = Vector2(1.8, 4.5)
@@ -473,8 +481,15 @@ func _draw() -> void:
 	var start := to_local(origin)
 	var end := to_local(bobber)
 	var direction := (end - start).normalized()
-	draw_line(to_local(service.player.visual_position()), start + direction * 14, Color("cfad73"), 3)
-	start += direction * 14
+	if rod_points.is_empty():
+		for point in ROD_OUTLINE:
+			rod_points.append((point - ROD_GRIP) * ROD_SCALE)
+			rod_uv.append(point / PixelItemIcons.ATLAS.get_size())
+	var rod_angle := direction.angle() - (ROD_TIP - ROD_GRIP).angle()
+	draw_set_transform(start, rod_angle)
+	draw_colored_polygon(rod_points, Color.WHITE, rod_uv, PixelItemIcons.ATLAS)
+	draw_set_transform(Vector2.ZERO)
+	start += (ROD_TIP - ROD_GRIP).rotated(rod_angle) * ROD_SCALE
 	var line := PackedVector2Array()
 	var sag := 4.0 if state == State.REELING and held else 18.0
 	for i in 21:
