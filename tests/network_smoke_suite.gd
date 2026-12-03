@@ -388,7 +388,10 @@ func host_tests() -> void:
 	for attempt in 100:
 		for id: int in NetworkSession.identities:
 			if id != alpha and NetworkSession.identities[id].token == token and NetworkSession.services.has(id): restored = NetworkSession.services[id]
-		if restored != null: break
+		if restored != null:
+			var buffer := NetworkSession._crew_buffers.get(restored.network_id) as CrewInputBuffer
+			if buffer != null and buffer.received >= 0: break
+			restored = null # The host spawned this crew, but the guest is still loading.
 		await wait(0.1)
 	check(restored != null and restored.inventory.capture() == inventory, "Reconnect restores inventory without duplicating starter tools")
 	if restored == null:
