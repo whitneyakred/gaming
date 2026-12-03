@@ -30,10 +30,6 @@ func rebuild_collision() -> void:
 	for island in ship.get_islands():
 		var totem := island.get_node_or_null("MinigameTotem") as Node2D
 		if totem != null: collision.insert("totem:"+str(island.name),totem.global_position,18.0)
-		var decor: IslandDecor = island.terrain.decor if island is GeneratedIsland and is_instance_valid(island.terrain) else null
-		if decor != null:
-			for i in decor.solids.size():
-				collision.insert("decor:"+str(island.name)+":"+str(i),island.to_global(decor.solids[i].point),decor.solids[i].radius)
 
 static func icon(index: int) -> AtlasTexture:
 	var result := AtlasTexture.new()
@@ -56,6 +52,8 @@ func rebuild() -> void:
 	if seed_value == ship.world_seed and version == ship.layout_version: return
 	seed_value = ship.world_seed
 	version = ship.layout_version
+	# IDs can repeat in a different seed; invalidate retained geometry as well.
+	for visual in visuals: visual.previous_id = ""
 	trees.clear(); patches.clear(); changes.clear(); flashes.clear(); cooldowns.clear()
 	received_state = false
 	for island in ship.get_islands():
@@ -122,16 +120,11 @@ func _process(delta: float) -> void:
 		if not view.grow(3000).has_point(patch.center): continue
 		for entry in patch.plants:
 			if view.has_point(entry.point): visible_plants.append(entry)
-	visible_plants.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.point.y < b.point.y)
 	var depth_objects := visible_plants.duplicate()
 	for island in ship.get_islands():
 		var totem := island.get_node_or_null("MinigameTotem") as MinigameTotem
 		if totem != null and totem.visible and view.has_point(totem.global_position):
 			depth_objects.append({"point":totem.global_position,"totem":totem})
-		var decor: IslandDecor = island.terrain.decor if island is GeneratedIsland and is_instance_valid(island.terrain) else null
-		if decor != null and view.intersects(Rect2(island.global_position,Vector2.ZERO).grow(float(island.get("footprint"))+200.0)):
-			for prop in decor.tall:
-				if view.has_point(prop.global_position): depth_objects.append({"point":prop.global_position,"totem":prop})
 	depth_objects.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.point.y < b.point.y)
 	var depths := {}
 	for i in depth_objects.size():
@@ -150,9 +143,8 @@ func _process(delta: float) -> void:
 	for i in visuals.size():
 		visuals[i].visible = i<visible_plants.size()
 		if not visuals[i].visible: continue
-		visuals[i].entry = visible_plants[i]
+		visuals[i].present(visible_plants[i])
 		visuals[i].z_index = depths[visible_plants[i].id]
-		visuals[i].queue_redraw()
 	var crew: Array = NetworkSession.players.values() if NetworkSession.online else [ship.player]
 	for player in crew:
 		if not is_instance_valid(player) or not player.on_land: continue
@@ -161,9 +153,14 @@ func _process(delta: float) -> void:
 			if plant.point.y<=player.visual_position().y: before+=1
 		player.z_index = mini(4004,16+before*8)
 
+func obscures_player(entry: Dictionary) -> bool:
+	if entry.kind >= 4: return false
+	var local_player: Node2D = NetworkSession.players.get(NetworkSession.local_id) if NetworkSession.online else ship.player
+	var canopy_scale: float = entry.get("canopy_scale", 1.0)
+	return is_instance_valid(local_player) and local_player.global_position.distance_squared_to(entry.point + Vector2(0, -45 * canopy_scale)) < pow(48 * canopy_scale, 2)
+
 func paint(canvas: Node2D, entry: Dictionary) -> void:
 	var cell := Vector2(ATLAS.get_width()/4.0,ATLAS.get_height()/2.0)
-	var local_player: Node2D = NetworkSession.players.get(NetworkSession.local_id) if NetworkSession.online else ship.player
 	var stump: bool = changes.get(entry.id,{}).get("hits",0) == 3
 	if entry.kind == 7:
 		var art: Texture2D = icon(5) if stump else BERRY_BUSH
@@ -184,10 +181,12 @@ func paint(canvas: Node2D, entry: Dictionary) -> void:
 	var canopy_scale: float = entry.get("canopy_scale",1.0)
 	var size: float = (120.0*canopy_scale if kind < 4 else (45.0 if stump else 83.0))*entry.size
 	var shake: float = flashes.get(entry.id,0.0)
-	var angle := 0.0 if stump else sin(clock*1.35+entry.phase)*0.025 + sin(clock*2.3+entry.phase)*0.008
+	# Ambient tree sway forced every visible plant to rebuild drawing commands.
+	# Keep only short, gameplay-relevant hit/fall animation for the web demo.
+	var angle := 0.0
 	if not stump: angle += sin(shake*65.0)*shake*0.22
 	var tint: Color = entry.get("tint",Color.WHITE)
-	if is_instance_valid(local_player) and kind < 4 and local_player.global_position.distance_to(entry.point+Vector2(0,-45*canopy_scale)) < 48*canopy_scale: tint.a = 0.45
+	if kind < 4 and obscures_player(entry): tint.a = 0.45
 	canvas.draw_set_transform(entry.point+Vector2(0,2),0,Vector2(1,0.28))
 	canvas.draw_circle(Vector2.ZERO,(24.0 if kind<4 else 15.0)*entry.size,Color(0.08,0.14,0.1,0.18))
 	canvas.draw_set_transform(entry.point,angle,Vector2.ONE)

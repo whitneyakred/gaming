@@ -46,13 +46,15 @@ func run() -> void:
 			room_file.close()
 		else:
 			NetworkSession.host_session("Captain", 24678, "test", false)
-		if "--foliage-test" in args: await foliage_network_tests()
+		if "--island-perf-test" in args: await island_performance_tests()
+		elif "--foliage-test" in args: await foliage_network_tests()
 		elif "--ambient-fish-test" in args: await ambient_fish_tests()
 		else: await host_tests()
 	else:
 		await wait(1 if role == "Alpha" else 2)
 		await join_test()
-		if "--foliage-test" in args: await foliage_network_tests()
+		if "--island-perf-test" in args: await island_performance_tests()
+		elif "--foliage-test" in args: await foliage_network_tests()
 		elif "--ambient-fish-test" in args: await ambient_fish_tests()
 		else: await client_tests()
 	if multiplayer.multiplayer_peer is HarborPeer:
@@ -607,3 +609,39 @@ func client_tests() -> void:
 					await wait(0.4)
 					await join_test()
 	check(false, "Test timed out")
+
+func island_performance_tests() -> void:
+	for i in 150:
+		if NetworkSession.world_ready and NetworkSession.players.size()==3: break
+		await wait(0.1)
+	check(NetworkSession.players.size()==3,"Three sailors joined island performance test")
+	if NetworkSession.players.size()!=3: return
+	var ship: Ship = NetworkSession.ship
+	var islands := ship.get_islands().filter(func(island): return island is GeneratedIsland)
+	var build_times: Array[float] = []
+	var apply_times: Array[float] = []
+	for separate in [false,true]:
+		if role=="host":
+			var index := 0
+			for player in NetworkSession.players.values():
+				player.set_overboard(true)
+				player.global_position = islands[index if separate else 0].global_position + Vector2(200+index*40,100)
+				player.update_land(true)
+				index+=1
+		await wait(1)
+		for i in 180:
+			Input.action_press("move_right" if i%60<30 else "move_left")
+			Input.action_release("move_left" if i%60<30 else "move_right")
+			await get_tree().physics_frame
+			build_times.append(NetworkSession.snapshot_build_ms)
+			apply_times.append(NetworkSession.snapshot_apply_ms)
+		Input.action_release("move_left")
+		Input.action_release("move_right")
+		check(NetworkSession.players.size()==3,"Crew remains connected on same/separate islands")
+		check(get_tree().get_node_count()<2000,"Remote sailors do not duplicate island presentation nodes")
+		check(NetworkSession.players.values().all(func(player): return player.on_land),"All sailors stay on their islands")
+	build_times.sort()
+	apply_times.sort()
+	print("ISLAND NETWORK PROFILE ",role," build p95 ms=",build_times[int(build_times.size()*0.95)]," apply p95 ms=",apply_times[int(apply_times.size()*0.95)]," nodes=",get_tree().get_node_count())
+	# Let slower peers finish their measurement before any peer leaves.
+	await wait(5)

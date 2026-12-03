@@ -1,3 +1,6 @@
+// Shared lightweight paint. One tiny seamless noise texture replaces repeated
+// procedural noise evaluation at every screen pixel. No runtime ground baking.
+uniform sampler2D paint_pattern : filter_linear, repeat_enable;
 // Shared helpers for the hand-painted island look (Whitney's island art):
 // flat palette regions, blobby edges, 50% checker dither between tones,
 // sparse single-pixel specks and little "+" flowers. Everything is evaluated
@@ -10,16 +13,12 @@ float paint_hash(vec2 p) {
 }
 
 float paint_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(paint_hash(i), paint_hash(i + vec2(1.0, 0.0)), f.x),
-		mix(paint_hash(i + vec2(0.0, 1.0)), paint_hash(i + vec2(1.0)), f.x), f.y);
+	return texture(paint_pattern, (p + 0.5) / 128.0).r;
 }
 
 // Three octaves: broad blob plus a little lumpy edge detail.
 float paint_fbm(vec2 p) {
-	return paint_noise(p) * 0.6 + paint_noise(p * 2.13 + 17.1) * 0.28 + paint_noise(p * 4.7 + 41.3) * 0.12;
+	return paint_noise(p);
 }
 
 float paint_checker(vec2 px) {
@@ -43,26 +42,11 @@ float paint_flower(vec2 px, float cell, float density, out float pick) {
 	return (d.x + d.y <= 1.0) ? 1.0 : 0.0;
 }
 
-// Voronoi paving: x = distance to the nearest edge (in cells), y = stone id hash.
+// Simple staggered stones; no per-pixel nine-neighbour Voronoi search.
 vec2 paint_paving(vec2 p) {
+	p.x += mod(floor(p.y), 2.0) * 0.5;
 	vec2 cell = floor(p);
 	vec2 local = fract(p);
-	float best = 8.0;
-	float second = 8.0;
-	float id = 0.0;
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
-			vec2 n = vec2(float(x), float(y));
-			vec2 jitter = vec2(paint_hash(cell + n), paint_hash(cell + n + 19.3)) * 0.8 + 0.1;
-			float d = length(n + jitter - local);
-			if (d < best) {
-				second = best;
-				best = d;
-				id = paint_hash(cell + n + 5.5);
-			} else if (d < second) {
-				second = d;
-			}
-		}
-	}
-	return vec2(second - best, id);
+	vec2 edge = min(local, 1.0 - local);
+	return vec2(min(edge.x, edge.y), paint_hash(cell + 5.5));
 }

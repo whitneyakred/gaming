@@ -2,6 +2,7 @@ class_name IslandGround
 extends Node2D
 ## Painted island ground: one shallows ring and one land mesh shaded in the island-art palette.
 const SHORE := preload("res://shaders/island_shore.gdshader")
+const PAINT_PATTERN := preload("res://assets/terrain/island_noise.tres")
 var polygon_count := 0
 var clearing_polygon := PackedVector2Array()
 var path_polygon := PackedVector2Array()
@@ -12,10 +13,8 @@ var biome_index := 0
 var habitat_tint := Color.WHITE
 var details_built := false
 var cover: IslandGroundCover
-var decor: IslandDecor
 var scene_path := ""
 var decoration_ms := 0.0
-var ground_cache: IslandGroundCache
 
 func ring(points: PackedVector2Array, distance: float) -> PackedVector2Array:
 	var result := PackedVector2Array()
@@ -90,6 +89,7 @@ func build(coast: PackedVector2Array, seed_value: int, clearing: bool, half := V
 	shallows.polygons = faces
 	var water := ShaderMaterial.new()
 	water.shader = SHORE
+	water.set_shader_parameter("paint_pattern", PAINT_PATTERN)
 	shallows.material = water
 	add_child(shallows)
 	polygon_count += 1
@@ -107,6 +107,7 @@ func build(coast: PackedVector2Array, seed_value: int, clearing: bool, half := V
 	land = _land_mesh(coast)
 	var paint := ShaderMaterial.new()
 	paint.shader = LAND
+	paint.set_shader_parameter("paint_pattern", PAINT_PATTERN)
 	var look: Array = MEADOWS[biome_index] if clearing else [0.34, 0.2, 0.08, 0.0, 150.0]
 	paint.set_shader_parameter("offset",shift)
 	paint.set_shader_parameter("dark_amount",look[0])
@@ -153,8 +154,7 @@ func _land_mesh(coast: PackedVector2Array) -> MeshInstance2D:
 	for i in count:
 		faces.append(PackedInt32Array([last+i,last+(i+1)%count,points.size()-1]))
 	var indices := PackedInt32Array()
-	# Persistent mesh buffers survive moving the static ground into/out of the
-	# cache viewport. Transient Polygon2D buffers were invalidly reused by WebGL.
+	# Persistent indexed geometry avoids transient WebGL buffer churn.
 	for face in faces:
 		var outline := PackedVector2Array()
 		for index in face: outline.append(points[index])
@@ -189,6 +189,7 @@ func add_habitat(plants: Array[Dictionary]) -> void:
 		line.round_precision = 3
 		var paint := ShaderMaterial.new()
 		paint.shader = TRAIL
+		paint.set_shader_parameter("paint_pattern", PAINT_PATTERN)
 		paint.set_shader_parameter("offset",land.material.get_shader_parameter("offset"))
 		if clearing_radius != Vector2.ZERO: _set_clearing_uniforms(paint)
 		else:
@@ -201,21 +202,8 @@ func add_habitat(plants: Array[Dictionary]) -> void:
 	cover.name = "GroundCover"
 	add_child(cover)
 	cover.build(coast_points,clearing_polygon,trails,terrain_seed)
-	if not clearing_polygon.is_empty():
-		decor = IslandDecor.new()
-		decor.name = "Decor"
-		add_child(decor)
-		var island := get_parent() as WorldIsland
-		decor.build(self,plants,island.dock_offset if island != null else Vector2.INF)
+	# Exploration islands keep natural foliage and harvestable rocks. Minigame
+	# objects live in their own scenes; do not scatter their props over the world.
 	decoration_ms = (Time.get_ticks_usec()-started)/1000.0
-	var static_layers: Array[Node2D] = [land]
-	for child in get_children():
-		if child is Line2D: static_layers.append(child)
-	var bounds := Rect2(coast_points[0], Vector2.ZERO)
-	for point in coast_points: bounds = bounds.expand(point)
-	ground_cache = IslandGroundCache.new()
-	ground_cache.name = "GroundCache"
-	add_child(ground_cache)
-	# The cache replaces ground/path layers below plants and set dressing.
-	move_child(ground_cache, get_children().find(land) + 1)
-	ground_cache.configure(static_layers, bounds.grow(2.5))
+	# The cheap shader draws directly. No viewport rebakes on teleport, travel,
+	# or zoom, and no moving cache boundary that can leave a visible seam.
