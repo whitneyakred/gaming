@@ -50,6 +50,16 @@ func _ready() -> void:
 	ship.player.global_position+=Vector2(-800,0)
 	await sample("moving_cached_ground")
 	assert(cache.bakes>old_bakes)
+	var camera := get_viewport().get_camera_2d()
+	var original_zoom := camera.zoom
+	var before_zoom := cache.bakes
+	camera.zoom *= 0.65
+	await get_tree().create_timer(0.5).timeout
+	assert(cache.bakes > before_zoom)
+	assert(cache.buffer.size.x <= 2048 and cache.buffer.size.y <= 2048)
+	camera.zoom = original_zoom
+	await get_tree().create_timer(0.5).timeout
+	assert(cache.sampling_pixel == 1.25)
 	ship.player.global_position=ship.global_position
 	await get_tree().create_timer(3).timeout
 	assert(not is_instance_valid(cache.buffer))

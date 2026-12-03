@@ -13,6 +13,7 @@ var ground_bounds := Rect2()
 var buffer: SubViewport
 var picture: Sprite2D
 var cached_bounds := Rect2()
+var sampling_pixel := 1.25
 var pending := false
 var last_visible := 0
 var bakes := 0
@@ -37,6 +38,9 @@ func _process(_delta: float) -> void:
 		return
 	last_visible = Time.get_ticks_msec()
 	if pending: return
+	# Recover fine detail after zooming in, without reallocating on every step
+	# of an animated zoom. Movement alone keeps the target allocation stable.
+	if is_instance_valid(buffer) and sampling_pixel > _preferred_pixel(view.size): _release()
 	var needed := view.intersection(ground_bounds)
 	if is_instance_valid(buffer) and cached_bounds.encloses(needed): return
 	if not is_instance_valid(buffer) and active.size() >= MAX_ACTIVE: return
@@ -44,6 +48,10 @@ func _process(_delta: float) -> void:
 	if last_bake_frame == Engine.get_process_frames(): return
 	last_bake_frame = Engine.get_process_frames()
 	_bake(needed.grow(MARGIN).intersection(ground_bounds))
+
+func _preferred_pixel(view_size: Vector2) -> float:
+	var wanted := view_size + Vector2.ONE * (MARGIN * 2.0 + 2.5)
+	return 1.25 * maxf(1.0, ceil(maxf(wanted.x, wanted.y) / (MAX_SIDE * 1.25)))
 
 func _bake(area: Rect2) -> void:
 	if not is_instance_valid(buffer):
@@ -73,6 +81,7 @@ func _bake(area: Rect2) -> void:
 	# Align samples with the authored 1.25-world-pixel paint grid. Zoomed-out
 	# views use a whole multiple of that grid to stay inside the memory budget.
 	var pixel := 1.25 * maxf(1.0, ceil(maxf((area.size.x + 2.5) / buffer.size.x, (area.size.y + 2.5) / buffer.size.y) / 1.25))
+	sampling_pixel = pixel
 	var origin := (area.position / pixel).floor() * pixel
 	var dimensions := Vector2i(((area.end - origin) / pixel).ceil())
 	picture.region_rect = Rect2(Vector2.ZERO, Vector2(dimensions))
