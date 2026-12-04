@@ -65,7 +65,8 @@ func check_rendering(ship: Ship, islands: Array[GeneratedIsland]) -> void:
 	ship.set_physics_process(false)
 	ship.player.set_physics_process(false)
 	ship._view.set_process(false)
-	var point: Vector2 = ship.foliage.patches[0].plants[0].point
+	var patch: Dictionary = ship.foliage.patches.filter(func(value: Dictionary)->bool: return value.center==islands[0].global_position)[0]
+	var point: Vector2 = patch.plants[0].point
 	var camera: Camera2D = ship._view.camera
 	ship.player.global_position = point + Vector2(80,60)
 	camera.global_position = point
@@ -97,4 +98,44 @@ func check_rendering(ship: Ship, islands: Array[GeneratedIsland]) -> void:
 			camera.reset_smoothing()
 			await get_tree().create_timer(0.2).timeout
 			get_viewport().get_texture().get_image().save_png("res://.godot/demo-clearing-%s.png" % index)
+	var key_island: QuestIsland = ship.get_islands().filter(func(island): return island is QuestIsland and not island.paradise)[0]
+	camera.global_position = key_island.global_position
+	camera.reset_smoothing()
+	await get_tree().create_timer(0.3).timeout
+	if not OS.has_feature("web"):
+		get_viewport().get_texture().get_image().save_png("res://.godot/demo-key-scenery.png")
+	await check_rock_wind(islands[0].terrain.cover.material)
 	print("DIRECT TERRAIN checks PASS; idle foliage redraws=",later_redraws-redraws)
+
+func check_rock_wind(paint: ShaderMaterial) -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(400,100)
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(view)
+	var batch := MultiMeshInstance2D.new()
+	batch.material = paint.duplicate()
+	batch.material.set_shader_parameter("wind_strength",1.0)
+	var mesh := MultiMesh.new()
+	mesh.transform_format = MultiMesh.TRANSFORM_2D
+	mesh.use_custom_data = true
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	mesh.mesh = quad
+	mesh.instance_count = 5
+	for i in 5:
+		mesh.set_instance_transform_2d(i,Transform2D(Vector2(64,0),Vector2(0,64),Vector2(40+78*i,50)))
+		mesh.set_instance_custom_data(i,Color([5,8,9,10,0][i],0,0,0))
+	batch.multimesh = mesh
+	view.add_child(batch)
+	await RenderingServer.frame_post_draw
+	var first := view.get_texture().get_image()
+	var plant_moved := false
+	for i in 3:
+		await get_tree().create_timer(0.45).timeout
+		await RenderingServer.frame_post_draw
+		var later := view.get_texture().get_image()
+		assert(first.get_region(Rect2i(0,0,312,100)).get_data()==later.get_region(Rect2i(0,0,312,100)).get_data(),"All rock variants must remain still in wind")
+		plant_moved = plant_moved or first.get_region(Rect2i(312,0,88,100)).get_data()!=later.get_region(Rect2i(312,0,88,100)).get_data()
+	assert(plant_moved,"Plants still sway with wind enabled")
+	print("ROCK WIND checks PASS; four static variants and moving plants")
+	view.queue_free()
