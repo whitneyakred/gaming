@@ -33,7 +33,7 @@ jobs:
       - name: Run checkpoint regression subset
         run: |
           set -euo pipefail
-          for suite in pause_game survival grill paradise_journey voyage_saves menu_flow harbor_degradation sprint tool_facing resource_health network_responsiveness sailing_integration wind_integration station_camera_integration island_minigames swim_transition_test; do
+          for suite in pause_game survival grill paradise_journey voyage_saves menu_flow playtest_ui harbor_degradation sprint tool_facing resource_health network_responsiveness sailing_integration wind_integration station_camera_integration island_minigames swim_transition_test; do
             timeout 240s "Godot_v${GODOT_VERSION}-stable_linux.x86_64" --headless --path . --script "res://tests/$suite.gd" -- --settings-test 2>&1 | tee "$RUNNER_TEMP/$suite.log"
             ! grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' "$RUNNER_TEMP/$suite.log"
           done

@@ -100,6 +100,7 @@ func _build_tabs() -> void:
 	var comfort := _page("Comfort")
 	_toggle(comfort, "Reduced menu motion", "reduced_motion")
 	_toggle(comfort, "Pause when switching to another app", "pause_unfocused")
+	_toggle(comfort, "Show gameplay prompts", "show_prompts")
 	comfort.add_child(HarborTheme.label("Reduced motion removes button scaling and decorative menu motion.\nFocus pause leaves your voyage paused until you resume.\nThese preferences apply to this device.", 15, HarborTheme.MUTED))
 	_toggle(comfort, "Show developer tools (host / solo)", "developer_tools")
 	var controls := _page("Controls")

@@ -121,6 +121,11 @@ func run() -> void:
 	await screenshot("settings-audio")
 	title.settings.open(2)
 	var dev_toggle: CheckButton = title.settings._toggles["developer_tools"]
+	var prompts_toggle: CheckButton = title.settings._toggles["show_prompts"]
+	check(prompts_toggle.button_pressed and GameWindow.preferences.show_prompts, "Gameplay prompts default to enabled")
+	prompts_toggle.button_pressed = false
+	check(not GameWindow.preferences.show_prompts, "Settings toggle disables gameplay prompts")
+	prompts_toggle.button_pressed = true
 	dev_toggle.button_pressed = true
 	check(GameWindow.preferences.developer_tools,"Settings toggle enables dev tools")
 	dev_toggle.button_pressed = false
@@ -137,6 +142,7 @@ func run() -> void:
 	GameWindow.load_preferences(GameWindow.settings_path)
 	check(is_equal_approx(GameWindow.preferences.master, 0.42), "Volume preference survives reload")
 	check(GameWindow.preferences.reduced_motion, "Reduced motion survives reload")
+	check(GameWindow.preferences.show_prompts, "Gameplay prompt preference survives reload")
 	check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(0)), 0.42), "Master slider drives audio bus")
 	var corrupt := ConfigFile.new()
 	corrupt.set_value("preferences", "master", -20.0)

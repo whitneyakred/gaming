@@ -6,10 +6,17 @@ signal operator_changed(crew: CharacterBody2D)
 
 @export var ship: ShipMotion
 @export var local_player: CharacterBody2D
+## Short, player-facing verb used by the shared proximity prompt.
+@export var interaction_label := ""
 @export_range(8.0, 100.0) var interaction_distance: float = 46.0
 @export_range(8.0, 200.0) var release_distance: float = 72.0
 
 var operator: CharacterBody2D = null
+
+func prompt_label() -> String:
+	if not interaction_label.is_empty():
+		return interaction_label
+	return "Use " + str(name).capitalize()
 
 func can_interact(crew: CharacterBody2D) -> bool:
 	return is_instance_valid(crew) and global_position.distance_to(crew.global_position) <= interaction_distance

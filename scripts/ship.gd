@@ -164,7 +164,6 @@ func _physics_process(delta: float) -> void:
 			_update_sailing_status()
 	MapState.update_player_position(global_position)
 	ocean.global_position = global_position
-	prompt_label.visible = false
 
 func _process(delta: float) -> void:
 	super._process(delta)
