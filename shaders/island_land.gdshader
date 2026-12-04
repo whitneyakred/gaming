@@ -70,7 +70,8 @@ void fragment() {
   // boundary too, so their ends overlap the solid floor instead of stopping short.
   vec2 radius = max(clearing_pos,clearing_neg)*1.7;
   float n = 2.0;
-  if (all(lessThan(abs(world),radius))) n = clearing_distance(world,q);
+  if (all(lessThan(abs(world),min(clearing_pos,clearing_neg)*0.74))) n = 0.0;
+  else if (all(lessThan(abs(world),radius))) n = clearing_distance(world,q);
   float floor_mask = 1.0-paint_step(n,1.04,0.04,px);
   if (floor_mask > 0.5) {
    c = mix(floor_base,floor_patch,paint_step(broad,0.56,0.02,px));

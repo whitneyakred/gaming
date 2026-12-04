@@ -61,6 +61,8 @@ func run() -> void:
 		check(manager.game.get_inventory().get_quantity(&"gold_coin") == 5 and bag.get_quantity(&"gold_coin") == 0, "Objective tokens stay private")
 		check(manager.arena.global_position == (island.global_position if island is GeneratedIsland else totem.global_position) and manager._viewport.transparent_bg, "Gameplay is placed over the real clearing")
 		check(manager.game.get_node_or_null("Ocean") == null and manager.game.get_node("Terrain").clearing, "Every minigame uses the generated island clearing")
+		var projected := IslandHabitat.clearing_half(island.scene)*manager.arena.scale
+		check(projected.x<=IslandHabitat.DISPLAY_COURT_HALF.x+0.01 and projected.y<=IslandHabitat.DISPLAY_COURT_HALF.y+0.01,"Authored game fits the common court without changing puzzle coordinates")
 		check(manager.game.hud.get_parent() == manager._layer, "Instructions remain screen sized")
 		check(not player.presentation.visible, "World avatar does not overlap puzzle avatar")
 		var leave_button: Button = manager._layer.get_node("LeaveChallenge")

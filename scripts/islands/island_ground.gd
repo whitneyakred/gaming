@@ -39,7 +39,7 @@ var arena_half := Vector2.ZERO
 var beach_width := 150.0
 ## Clearing shape (mirrored in island_land / island_trail shaders): per-side radii
 ## for +x/+y and -x/-y, and two outward-only harmonics (amp2, phase2, amp3, phase3).
-const CLEARING_CORE := 1.34
+const CLEARING_CORE := 1.24
 const CLEARING_EXPONENT := 3.2
 var clearing_pos := Vector2.ZERO
 var clearing_neg := Vector2.ZERO
@@ -98,9 +98,9 @@ func build(coast: PackedVector2Array, seed_value: int, clearing: bool, half := V
 		# core that already covers the rectangular physics arena (corner norm ~0.93).
 		arena_half = half
 		clearing_radius = half*CLEARING_CORE+Vector2(20,20)
-		clearing_pos = clearing_radius*Vector2(rng.randf_range(1.0,1.16),rng.randf_range(1.0,1.16))
-		clearing_neg = clearing_radius*Vector2(rng.randf_range(1.0,1.16),rng.randf_range(1.0,1.16))
-		clearing_wobble = Vector4(rng.randf_range(0.04,0.11),rng.randf_range(0,TAU),rng.randf_range(0.03,0.08),rng.randf_range(0,TAU))
+		clearing_pos = clearing_radius*Vector2(rng.randf_range(1.0,1.03),rng.randf_range(1.0,1.03))
+		clearing_neg = clearing_radius*Vector2(rng.randf_range(1.0,1.03),rng.randf_range(1.0,1.03))
+		clearing_wobble = Vector4(rng.randf_range(0.02,0.04),rng.randf_range(0,TAU),rng.randf_range(0.01,0.03),rng.randf_range(0,TAU))
 		var court := PackedVector2Array()
 		for i in 96: court.append(clearing_edge(TAU*i/96.0).snapped(Vector2(3,3)))
 		clearing_polygon = court
@@ -190,10 +190,7 @@ func add_habitat(plants: Array[Dictionary]) -> void:
 		var paint := ShaderMaterial.new()
 		paint.shader = TRAIL
 		paint.set_shader_parameter("paint_pattern", PAINT_PATTERN)
-		# Meadow/forest paths stay connected through the grassy court. Sand and
-		# stone courts absorb their paths at the shared painted floor boundary.
-		var style := IslandHabitat.floor_style(scene_path)
-		paint.set_shader_parameter("clip_at_clearing", not style.has("light") and style.mode != 2)
+		paint.set_shader_parameter("clip_at_clearing",true)
 		paint.set_shader_parameter("offset",land.material.get_shader_parameter("offset"))
 		if clearing_radius != Vector2.ZERO: _set_clearing_uniforms(paint)
 		else:

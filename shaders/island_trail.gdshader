@@ -23,12 +23,16 @@ void fragment() {
 	vec2 q = px * pixel / 3.0;
 	vec2 lq = floor((world + offset) / pixel) * pixel / 3.0;
  // Stop only inside the solid floor. The small overlap prevents a grass gap.
- if (clip_at_clearing && clearing_distance(world,lq) < 0.97) discard;
+ float fade = 1.0;
+ if (clip_at_clearing) {
+  fade = smoothstep(0.84,1.10,clearing_distance(world,lq));
+  if (fade <= 0.0) discard;
+ }
 	float across = abs(UV.y - 0.5) * 2.0 + (paint_noise(q / 6.0) - 0.5) * 0.25;
 	if (across > 0.98) discard;
 	if (across > 0.88 && paint_checker(px) > 0.5) discard;
 	vec3 c = path_base;
 	if (across < 0.35 && paint_noise(q / 11.0 + 7.0) > 0.55) c = path_light;
 	if (paint_hash(px + 5.0) < 0.03) c = path_speck;
-	COLOR = vec4(c, 1.0);
+	COLOR = vec4(c, fade);
 }

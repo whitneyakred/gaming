@@ -205,7 +205,11 @@ func begin_local(island_id: String, token: int) -> void:
 	arena.set_as_top_level(true)
 	# Preserve the existing totem/return position, but center gameplay on its court.
 	arena.global_position = island.global_position if island is GeneratedIsland else island.get_node("MinigameTotem").global_position
-	arena.scale = Vector2.ONE
+	# Fit authored game coordinates inside one consistent world-space court.
+	# Local physics and puzzle layouts retain their original sizes.
+	var authored_half := IslandHabitat.clearing_half(island.scene)
+	var court_scale := minf(1.0,minf(IslandHabitat.DISPLAY_COURT_HALF.x/authored_half.x,IslandHabitat.DISPLAY_COURT_HALF.y/authored_half.y))
+	arena.scale = Vector2.ONE * court_scale
 	arena.z_index = 31
 	ship._view.challenge_center = arena.global_position
 	game = load(island.scene).instantiate() as IslandGame

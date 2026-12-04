@@ -13,6 +13,8 @@ static func biome(seed_value: int) -> int:
 	return posmod(seed_value * 17 + 31, NAMES.size())
 static func tint(seed_value: int) -> Color:
 	return TINTS[biome(seed_value)]
+const DISPLAY_COURT_HALF := Vector2(400,340)
+
 static func clearing_half(scene: String) -> Vector2:
 	if scene == "res://scenes/island.tscn": return Vector2(340,300)
 	match scene.get_file().get_basename():
@@ -42,7 +44,9 @@ const SCENE_FLOORS := {
 	"overgrown_isle": "forest", "mosquito_marsh": "marsh",
 }
 static func floor_style(scene: String) -> Dictionary:
-	return FLOORS[SCENE_FLOORS.get(scene.get_file().get_basename(), "meadow")]
+	var style: String = SCENE_FLOORS.get(scene.get_file().get_basename(), "meadow")
+	# A distinct dirt court stays readable in grassy biomes.
+	return FLOORS["dirt" if style in ["meadow","blossom","forest"] else style]
 
 static func trail_distance(point: Vector2, trails: Array[PackedVector2Array]) -> float:
 	var result := INF

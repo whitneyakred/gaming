@@ -27,7 +27,7 @@ func run() -> void:
 		var generated := island as GeneratedIsland
 		check(generated.footprint>1400 and generated.coast_points.size()==GeneratedIsland.ROUGH_VERTICES,"Large bounded coastline geometry")
 		check(Geometry2D.triangulate_polygon(generated.coast_points).size()>0,"Coast triangulates without self-intersections")
-		var half := IslandHabitat.clearing_half(generated.scene)
+		var half := IslandHabitat.DISPLAY_COURT_HALF
 		for corner in [-half,half,Vector2(-half.x,half.y),Vector2(half.x,-half.y)]:
 			check(Geometry2D.is_point_in_polygon(corner,generated.coast_points),"Playable clearing fits entirely on island")
 			check(Geometry2D.is_point_in_polygon(corner,generated.terrain.clearing_polygon),"Reserved game footprint fits the visible clearing")
