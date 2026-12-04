@@ -51,6 +51,8 @@ func refresh(delta: float) -> void:
 	rotation = crew.get_parent().global_rotation if crew.access_motion == &"climb" else 0.0
 	if _show_action(appearance):
 		return
+	if _show_punch(appearance):
+		return
 	var traversing: bool = crew.access_motion != &""
 	var next_swimming: bool = crew.is_overboard and not crew.on_land and (not traversing or crew.access_motion in [&"surface", &"align"])
 	if swimming != next_swimming or transition: clock = 0
@@ -118,6 +120,31 @@ func refresh(delta: float) -> void:
 	elif crew.access_motion == &"dunk":
 		position.y += crew.access_progress * 10.0
 		self_modulate = Color(0.4, 0.67, 0.85, 0.3)
+
+func _show_punch(appearance: CharacterAppearance) -> bool:
+	if crew.chop_visual <= 0 or crew.chop_item != &"" or crew.health <= 0 or appearance.punch_atlas == null:
+		return false
+	facing = (2 if crew.chop_direction.x > 0 else 1) if absf(crew.chop_direction.x)>absf(crew.chop_direction.y) else (0 if crew.chop_direction.y>0 else 3)
+	var progress := clampf(1.0-crew.chop_visual/0.48,0,1)
+	var pose := 0 if progress<0.12 else (1 if progress<0.30 else (2 if progress<0.62 else 3))
+	var source := (0 if facing==0 else (2 if facing==3 else 1))*4+pose
+	if source>=appearance.punch_regions.size() or source>=appearance.punch_anchors.size(): return false
+	texture = appearance.punch_atlas
+	hframes = 1
+	vframes = 1
+	frame = 0
+	region_enabled = true
+	region_filter_clip_enabled = true
+	region_rect = appearance.punch_regions[source]
+	offset = region_rect.size*0.5-(appearance.punch_anchors[source]-region_rect.position)
+	flip_h = facing==2
+	if flip_h: offset.x = -offset.x
+	scale = Vector2.ONE*appearance.punch_pixel_scale
+	position = Vector2.ZERO
+	rotation = 0
+	swimming = false
+	moving = false
+	return true
 
 func _show_action(appearance: CharacterAppearance) -> bool:
 	var phase: StringName = crew.access_motion

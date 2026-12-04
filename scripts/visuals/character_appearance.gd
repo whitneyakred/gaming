@@ -7,6 +7,11 @@ extends Resource
 ## Optional action art. Regions/anchors allow trimmed, registered source frames
 ## without rewriting the generated sheet or relying on an exact grid size.
 @export var action_atlas: Texture2D
+## Down, left, up rows; right mirrors left. Four poses per row.
+@export var punch_atlas: Texture2D
+@export var punch_regions: Array[Rect2] = []
+@export var punch_anchors: PackedVector2Array = PackedVector2Array()
+@export var punch_pixel_scale: float = 0.125
 @export var action_regions: Array[Rect2] = []
 @export var action_anchors: PackedVector2Array = PackedVector2Array()
 @export var action_pixel_scale: float = 0.125

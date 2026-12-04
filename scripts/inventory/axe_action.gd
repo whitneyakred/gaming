@@ -7,7 +7,6 @@ var seen := 0
 var direction := Vector2.RIGHT
 var held: Sprite2D
 var punching := false
-var fist := Vector2.ZERO
 
 func _ready() -> void:
 	held = Sprite2D.new()
@@ -75,10 +74,7 @@ func _process(delta: float) -> void:
 		if was_active: queue_redraw()
 		return
 	var t := 1.0-timer/0.48
-	if punching:
-		# A directional jab extends then retracts; the body uses the same facing.
-		fist = Vector2(0,-14)+direction*(8.0+19.0*sin(PI*clampf(t/0.75,0,1)))
-	else:
+	if not punching:
 		var arc := lerpf(-1.5,1.0,smoothstep(0.08,0.8,t))
 		var angle := direction.angle()+arc
 		held.position = Vector2(0,-13)+Vector2.from_angle(angle)*19.0
@@ -89,11 +85,6 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if timer <= 0 or service.player.health<=0: return
 	if punching:
-		var hand := fist.round()
-		draw_line(Vector2(0,-14),hand,Color("775943"),5)
-		draw_rect(Rect2(hand-Vector2(4,4),Vector2(8,8)),Color("5c4034"))
-		draw_rect(Rect2(hand-Vector2(3,3),Vector2(6,5)),Color("dfaa77"))
-		draw_rect(Rect2(hand-Vector2(2,3),Vector2(4,2)),Color("f0c490"))
 		return
 	var hand := held.position+Vector2(-3,3).rotated(held.rotation)
 	draw_line(Vector2(0,-14),hand,Color("775943"),5)
