@@ -2,7 +2,7 @@ class_name IslandFoliage
 extends Node2D
 ## Seeded scenery is local; only damaged trees are replicated reliably.
 const ATLAS = preload("res://assets/terrain/foliage.png")
-const BERRY_BUSH := preload("res://assets/minigames/parrot_point_island/5_props/hibiscus_bush.png")
+const BERRY_BUSH := preload("res://assets/terrain/rainbow_berry_bush.tres")
 const REACH := 65.0
 const COOLDOWN := 0.6
 @export var regrow_seconds := 600.0
