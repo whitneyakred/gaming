@@ -61,7 +61,11 @@ func build(coast: PackedVector2Array, court: PackedVector2Array, trails: Array[P
 	for i in sprites.size():
 		var entry: Dictionary = sprites[i]
 		var size: float = entry.size
-		instances.set_instance_transform_2d(i,Transform2D(Vector2(size,0),Vector2(0,size),entry.point-Vector2(0,size*0.3)))
+		# Independent presentation variation leaves the seeded placement stream intact.
+		if entry.kind == 5:
+			entry.kind = [5,8,9,10][i % 4]
+			size *= [0.75,0.55,0.45,0.35][i % 4]
+		instances.set_instance_transform_2d(i,Transform2D(Vector2(-size if entry.kind >= 8 and i%2 == 0 else size,0),Vector2(0,size),entry.point-Vector2(0,size*0.3)))
 		instances.set_instance_color(i,Color(entry.tone,entry.tone,entry.tone,1))
 		instances.set_instance_custom_data(i,Color(entry.kind,entry.phase,0,0))
 	multimesh = instances
@@ -69,6 +73,11 @@ func build(coast: PackedVector2Array, court: PackedVector2Array, trails: Array[P
 	var paint := ShaderMaterial.new()
 	paint.shader = WIND
 	paint.set_shader_parameter("cover_atlas",ATLAS)
+	paint.set_shader_parameter("rock_atlas",PixelItemIcons.ATLAS)
+	for i in 3:
+		var region := PixelItemIcons.texture(29+i).region
+		var atlas_size := PixelItemIcons.ATLAS.get_size()
+		paint.set_shader_parameter(["rock_region_a","rock_region_b","rock_region_c"][i],Vector4(region.position.x/atlas_size.x,region.position.y/atlas_size.y,region.size.x/atlas_size.x,region.size.y/atlas_size.y))
 	material = paint
 	# A few local pollen/firefly pixels give the understory movement without particles.
 	motes = MultiMeshInstance2D.new()

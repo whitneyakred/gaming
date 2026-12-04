@@ -3,7 +3,7 @@ extends RefCounted
 ## Presentation-only variation. Never consumes the world/harvest RNG streams.
 const NAMES := ["Fern jungle", "Flowering grove", "Sunwashed coast", "Moss woodland", "Coastal heath"]
 const TINTS := [Color(0.79,0.94,0.87), Color(1.03,1.03,0.94), Color(1.12,1.04,0.84), Color(0.85,0.96,1.02), Color(0.98,0.97,1.06)]
-const COVER := [[0,1,1,4,5], [0,3,3,4,6], [0,2,2,7,7], [0,1,4,5,5], [0,2,3,6,6]]
+const COVER := [[0,1,1,4,5], [0,3,3,4,6], [0,2,2,7,7], [0,1,4,5,0], [0,2,3,6,6]]
 const MAX_COVER := 650
 const MAX_TRAILS := 3
 const GRID_STEP := 96.0
