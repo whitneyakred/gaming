@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/visuals/character_appearance.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/player/characters/viking/walk.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/player/characters/viking/punch.png" id="2_tft20"]
 [ext_resource type="Texture2D" path="res://assets/player/characters/viking/swim.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/player/characters/viking/actions.png" id="4"]
 
@@ -12,10 +11,9 @@ display_name = "Viking"
 walk_atlas = ExtResource("2")
 swim_atlas = ExtResource("3")
 action_atlas = ExtResource("4")
-punch_atlas = ExtResource("2_tft20")
-punch_regions = Array[Rect2]([Rect2(111, 24, 175, 317), Rect2(458, 24, 195, 317), Rect2(835, 28, 186, 313), Rect2(1185, 24, 192, 316), Rect2(110, 380, 167, 322), Rect2(472, 380, 167, 322), Rect2(783, 382, 216, 320), Rect2(1195, 380, 167, 322), Rect2(109, 740, 170, 323), Rect2(458, 740, 182, 323), Rect2(819, 740, 209, 323), Rect2(1189, 740, 178, 323)])
-punch_anchors = PackedVector2Array(195.5, 338, 557.5, 338, 918.5, 338, 1281.5, 337, 195.5, 699, 557.5, 699, 920.5, 699, 1282, 699, 195.5, 1060, 558, 1060, 916.5, 1060, 1282.5, 1060)
-punch_pixel_scale = 0.13564668769716087
+punch_arm_regions = Array[Rect2]([Rect2(48, 146, 43, 40), Rect2(119, 143, 49, 41), Rect2(119, 143, 49, 41), Rect2(149, 143, 39, 37)])
+punch_arm_pivots = PackedVector2Array(84, 149, 133, 144, 133, 144, 151, 144)
+punch_arm_angles = PackedFloat32Array(-0.95, 1.57, 1.57, -2.4)
 action_regions = Array[Rect2]([Rect2(120, 101, 224, 319), Rect2(563, 72, 192, 317), Rect2(1006, 92, 192, 286), Rect2(1427, 119, 231, 283), Rect2(98, 484, 248, 360), Rect2(543, 484, 247, 360), Rect2(983, 484, 250, 360), Rect2(1425, 484, 244, 360)])
 action_anchors = PackedVector2Array(232, 416, 659, 385, 1102, 374, 1542, 398, 222, 840, 666, 840, 1108, 840, 1547, 840)
 jump_frames = PackedInt32Array(0, 1, 2, 3)

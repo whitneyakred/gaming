@@ -52,11 +52,11 @@ func run() -> void:
 				for remaining in [0.47,0.38,0.25,0.08]:
 					player.chop_visual=remaining
 					player.idle_sprite.refresh(0)
-					check(player.idle_sprite.texture==player.character_appearance.punch_atlas and player.idle_sprite.region_enabled,"Punch uses authored full-body animation")
+					check((player.idle_sprite._punch_atlas==player.character_appearance.walk_atlas if player.idle_sprite._punch_parts else player.idle_sprite.texture==player.character_appearance.walk_atlas),"Punch reuses original character pixels")
 					check(player.idle_sprite.facing==index and player.idle_sprite.flip_h==(index==2),"Punch poses face the captured direction")
 				player.chop_visual=0
 				player.idle_sprite.refresh(0)
-				check(player.idle_sprite.texture==player.character_appearance.walk_atlas and not player.idle_sprite.region_enabled,"Punch returns cleanly to walking atlas")
+				check(player.idle_sprite.texture==player.character_appearance.walk_atlas and not player.idle_sprite._punch_parts,"Punch returns cleanly to walking atlas")
 		ship.foliage.cooldowns.clear()
 		ship.foliage.chop(service, player.global_position + Vector2.LEFT * 50, slot, Vector2.UP)
 		check(player.chop_direction == Vector2.UP, "Host uses captured direction despite movement since the click")

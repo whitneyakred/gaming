@@ -49,6 +49,9 @@ func refresh(delta: float) -> void:
 	self_modulate = Color(1.0, 0.3, 0.25) if hurt_flash > 0.0 else Color.WHITE
 	# Only rotate the climbing art: name labels, wake and walking stay upright.
 	rotation = crew.get_parent().global_rotation if crew.access_motion == &"climb" else 0.0
+	if _punch_parts:
+		_punch_parts=false
+		queue_redraw()
 	if _show_action(appearance):
 		return
 	if _show_punch(appearance):
@@ -121,30 +124,69 @@ func refresh(delta: float) -> void:
 		position.y += crew.access_progress * 10.0
 		self_modulate = Color(0.4, 0.67, 0.85, 0.3)
 
+# Punches articulate the original idle-frame arm; the head/body artwork and
+# source-pixel scale never switch to a separately generated character.
+var _punch_parts := false
+var _punch_pose := 0.0
+var _punch_source := Rect2()
+var _punch_arm := Rect2()
+var _punch_pivot := Vector2.ZERO
+var _punch_angle := 0.0
+var _punch_origin := Vector2.ZERO
+var _punch_atlas: Texture2D
+
 func _show_punch(appearance: CharacterAppearance) -> bool:
-	if crew.chop_visual <= 0 or crew.chop_item != &"" or crew.health <= 0 or appearance.punch_atlas == null:
+	if crew.chop_visual <= 0 or crew.chop_item != &"" or crew.health <= 0:
 		return false
 	facing = (2 if crew.chop_direction.x > 0 else 1) if absf(crew.chop_direction.x)>absf(crew.chop_direction.y) else (0 if crew.chop_direction.y>0 else 3)
 	var progress := clampf(1.0-crew.chop_visual/0.48,0,1)
-	var pose := 0 if progress<0.12 else (1 if progress<0.30 else (2 if progress<0.62 else 3))
-	var source := (0 if facing==0 else (2 if facing==3 else 1))*4+pose
-	if source>=appearance.punch_regions.size() or source>=appearance.punch_anchors.size(): return false
-	texture = appearance.punch_atlas
-	hframes = 1
-	vframes = 1
-	frame = 0
-	region_enabled = true
-	region_filter_clip_enabled = true
-	region_rect = appearance.punch_regions[source]
-	offset = region_rect.size*0.5-(appearance.punch_anchors[source]-region_rect.position)
-	flip_h = facing==2
-	if flip_h: offset.x = -offset.x
-	scale = Vector2.ONE*appearance.punch_pixel_scale
-	position = Vector2.ZERO
-	rotation = 0
-	swimming = false
-	moving = false
+	texture=appearance.walk_atlas
+	region_enabled=false
+	hframes=appearance.columns
+	vframes=appearance.rows
+	frame=(1 if facing==2 else facing)*hframes+appearance.idle_column
+	flip_h=facing==2
+	var correction := appearance.walk_column_offsets[appearance.idle_column] if appearance.idle_column<appearance.walk_column_offsets.size() else 0.0
+	offset=Vector2(correction if flip_h else -correction,0)
+	var cell := texture.get_size()/Vector2(hframes,vframes)
+	scale=Vector2.ONE*appearance.frame_world_size/cell.x
+	position=Vector2(0,-appearance.frame_world_size*(appearance.feet_anchor-0.5))
+	rotation=0
+	swimming=false
+	moving=false
+	# First and last poses are the actual idle frame, including its registration.
+	if progress<0.14 or progress>0.88: return true
+	if facing>=appearance.punch_arm_regions.size() or facing>=appearance.punch_arm_pivots.size() or facing>=appearance.punch_arm_angles.size(): return true
+	_punch_pose = smoothstep(0.14,0.42,progress) if progress<0.42 else 1.0-smoothstep(0.58,0.88,progress)
+	_punch_source=Rect2(Vector2(appearance.idle_column,1 if facing==2 else facing)*cell,cell)
+	_punch_origin=-cell*0.5+Vector2(-correction,0)
+	_punch_arm=appearance.punch_arm_regions[facing]
+	_punch_pivot=appearance.punch_arm_pivots[facing]
+	_punch_angle=appearance.punch_arm_angles[facing]*_punch_pose
+	_punch_atlas=texture
+	texture=null
+	_punch_parts=true
+	queue_redraw()
 	return true
+
+func _draw() -> void:
+	if not _punch_parts: return
+	var mirror := Vector2(-1,1) if flip_h else Vector2.ONE
+	draw_set_transform(Vector2.ZERO,0,mirror)
+	var arm := _punch_arm
+	var size := _punch_source.size
+	# Retain every original pixel outside the moving sleeve/hand rectangle.
+	for part in [Rect2(0,0,size.x,arm.position.y),Rect2(0,arm.end.y,size.x,size.y-arm.end.y),Rect2(0,arm.position.y,arm.position.x,arm.size.y),Rect2(arm.end.x,arm.position.y,size.x-arm.end.x,arm.size.y)]:
+		draw_texture_rect_region(_punch_atlas,Rect2(_punch_origin+part.position,part.size),Rect2(_punch_source.position+part.position,part.size))
+	# The torso continues underneath the sleeve. Reuse adjacent tunic pixels at
+	# 1:1 source scale so articulation reveals cloth rather than a rectangular hole.
+	var cloth := Rect2(96,arm.position.y,24,arm.size.y) if facing in [1,2] else Rect2(92 if facing==0 else 125,arm.position.y,20,arm.size.y)
+	var cloth_position := Vector2(119 if facing in [1,2] else (73 if facing==0 else 149),arm.position.y)
+	draw_texture_rect_region(_punch_atlas,Rect2(_punch_origin+cloth_position,cloth.size),Rect2(_punch_source.position+cloth.position,cloth.size))
+	# Rotate the authored sleeve and fist around its shoulder, not an added shape.
+	var shoulder_turn := (Vector2(-32,0) if facing in [1,2] else (Vector2(10,12) if facing==0 else Vector2(0,-12)))*_punch_pose
+	draw_set_transform((_punch_origin+_punch_pivot+shoulder_turn)*mirror,_punch_angle*mirror.x,mirror)
+	draw_texture_rect_region(_punch_atlas,Rect2(arm.position-_punch_pivot,arm.size),Rect2(_punch_source.position+arm.position,arm.size))
 
 func _show_action(appearance: CharacterAppearance) -> bool:
 	var phase: StringName = crew.access_motion
