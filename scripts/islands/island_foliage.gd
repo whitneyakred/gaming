@@ -57,6 +57,8 @@ func rebuild() -> void:
 	trees.clear(); patches.clear(); changes.clear(); flashes.clear(); cooldowns.clear()
 	received_state = false
 	for island in ship.get_islands():
+		if island is QuestIsland and not island.paradise:
+			_add_key_island_foliage(island)
 		if not island is GeneratedIsland: continue
 		var rng := RandomNumberGenerator.new()
 		rng.seed = island.terrain_seed + 18271
@@ -101,6 +103,26 @@ func rebuild() -> void:
 			entry["tint"] = IslandHabitat.tint(island.terrain_seed)
 			entry["canopy_scale"] = 1.4 if IslandHabitat.biome(island.terrain_seed) in [0,3] else 1.12
 	rebuild_collision()
+
+func _add_key_island_foliage(island: QuestIsland) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = abs(hash(island.key_id)) + ship.world_seed + 71831
+	var plants: Array[Dictionary] = []
+	for attempt in 700:
+		if plants.size() >= 42: break
+		var point := Vector2(rng.randf_range(-island.radius.x,island.radius.x),rng.randf_range(-island.radius.y,island.radius.y))
+		# Keep seals, pedestal, instructions and the southern approach open.
+		if Rect2(-520,-440,1040,880).has_point(point): continue
+		if point.y > 0 and absf(point.x) < 110: continue
+		if not Geometry2D.is_point_in_polygon(point+point.normalized()*150,island.coast_points): continue
+		if plants.any(func(other: Dictionary)->bool: return point.distance_squared_to(other.local)<125.0*125.0): continue
+		var index := plants.size()
+		var kind := (8+index%2) if index%4 == 0 else rng.randi_range(0,5)
+		var id := str(island.name)+":sanctuary"+str(index)
+		var entry := {"id":id,"local":point,"point":island.to_global(point),"kind":kind,"size":rng.randf_range(0.75,1.05),"phase":0.0,"tint":Color.WHITE,"canopy_scale":1.12}
+		plants.append(entry)
+		if kind<4 or kind>=8: trees[id]=entry
+	patches.append({"center":island.global_position,"plants":plants,"quest":true})
 
 func time_now() -> float:
 	return ship.ocean_fish.shared_time() if is_instance_valid(ship.ocean_fish) else clock

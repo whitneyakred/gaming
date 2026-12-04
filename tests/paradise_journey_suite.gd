@@ -17,6 +17,14 @@ func run() -> void:
 	get_tree().change_scene_to_file("res://scenes/ship.tscn")
 	for i in 8: await get_tree().physics_frame
 	var ship := get_tree().current_scene as Ship
+	for island in ship.get_islands():
+		if not island is QuestIsland or island.paradise: continue
+		check(island.blocks_path(island.to_global(Vector2(-100,0)),island.to_global(Vector2(100,0))),"Pedestal blocks a swept crossing")
+		check(not island.blocks_path(island.to_global(Vector2(-100,100)),island.to_global(Vector2(100,100))),"Pedestal leaves an approach around it")
+		check(not island.blocks_path(island.to_global(Vector2.ZERO),island.to_global(Vector2(100,0))),"Old overlapping saves can escape the pedestal")
+		check(not island.blocks_path(island.to_global(Vector2(0,100)),island.to_global(Vector2(0,65))),"Pedestal remains reachable within interaction distance")
+		var patches: Array = ship.foliage.patches.filter(func(patch: Dictionary)->bool: return patch.center==island.global_position)
+		check(patches.size()==1 and patches[0].plants.size()>=20,"Key islands have a bounded natural foliage ring")
 	var crew := ship.player
 	var journey := ship.get_node("ParadiseJourney") as ParadiseJourney
 	var dev := ship.get_node("VoyageDevMenu")

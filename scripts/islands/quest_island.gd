@@ -10,6 +10,8 @@ const GATE := Vector2(0, 210)
 const BEACON := Vector2(0, -100)
 const COURT := Rect2(-220, -300, 440, 510)
 var generated_ground := false
+var coast_points := PackedVector2Array()
+const PEDESTAL_BODY := Rect2(-50,-32,100,76)
 var caption: Label
 const ART := "quest_islands/gameplay_atlas.png"
 var _foundation: Node2D
@@ -27,6 +29,7 @@ func _ready() -> void:
 	for i in 48:
 		var angle := TAU * i / 48.0
 		outline.append(Vector2(cos(angle), sin(angle)) * radius * (1.0 + sin(angle * 5) * 0.035))
+	coast_points = outline
 	coast.polygon = outline
 	land.add_child(coast)
 	add_child(land)
@@ -95,7 +98,15 @@ func interact(crew: CharacterBody2D) -> bool:
 
 ## World swimmers bypass physics, so their movement explicitly checks these walls.
 func blocks_path(start: Vector2, end: Vector2) -> bool:
-	if not paradise: return false
+	if not paradise:
+		var from := to_local(start)
+		var to := to_local(end)
+		var solid := PEDESTAL_BODY.grow(8)
+		# Let an old save/teleport escape an overlap, but never walk further in.
+		if solid.has_point(from): return solid.has_point(to) and to.distance_squared_to(solid.get_center()) < from.distance_squared_to(solid.get_center())
+		if not solid.intersects(Rect2(from,Vector2.ZERO).expand(to).grow(0.1)): return false
+		var boundary := PackedVector2Array([solid.position,Vector2(solid.end.x,solid.position.y),solid.end,Vector2(solid.position.x,solid.end.y)])
+		return not Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([from,to]),boundary).is_empty()
 	var walls: Array[Rect2] = [Rect2(-236, -316, 472, 24), Rect2(-236, -316, 24, 542), Rect2(212, -316, 24, 542), Rect2(-236, 198, 156, 28), Rect2(80, 198, 156, 28)]
 	if not VoyageState.paradise_quest.get("gate_open", false): walls.append(Rect2(-80, 198, 160, 28))
 	var path := PackedVector2Array([to_local(start), to_local(end)])

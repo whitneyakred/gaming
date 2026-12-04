@@ -29,6 +29,10 @@ func run() -> void:
 	check(original==forest.trees,"Host and guest derive identical foliage from seed")
 	for patch in forest.patches:
 		for plant in patch.plants:
+			if patch.get("quest",false):
+				check(not Rect2(-520,-440,1040,880).has_point(plant.local),"Key sanctuary stays clear")
+				check(not (plant.local.y>0 and absf(plant.local.x)<110),"Key sanctuary approach stays clear")
+				continue
 			check(Vector2(plant.local.x/930.0,plant.local.y/750.0).length()>=1,"Clearing remains empty")
 	var service: InventoryService = ship.get_node("InventorySystem")
 	var player := ship.player
