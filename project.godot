@@ -120,7 +120,6 @@ pause={
 [network]
 
 webrtc_enabled=true
-
 harbor_url="https://holy-ship-harbor.petersonleiton.workers.dev"
 
 [rendering]

@@ -9,14 +9,14 @@ Merged from `codex/procedural-islands` into `systems-revamp` on November 27, 202
 - Totem puzzles now render in world space over the generated island's actual dirt clearing. The old painted island, ocean and cliff collisions are removed for embedded play. The camera follows the challenge avatar at normal zoom; objective HUD and Leave button stay screen sized. Objectives finish automatically.
 - A single transparent, fixed-resolution viewport preserves the 19 puzzles' coordinates and isolated physics. It exists only during a challenge. Coconut Island uses a smaller viewport and matching foliage. Bee Hive Hill's formerly painted hiding trees are now visible props.
 - Puzzle simulation remains private to its participant. Other players see the occupied totem, not the puzzle actors. Host-owned reservations, cooldowns and supply drops remain shared. Completion still uses the existing cooperative trust model.
-- Proximity interaction popups have been removed. Space and E remain the interaction bindings.
+- Nearby stations and available totems show a local proximity prompt using the current `interact` bindings (E / Space by default). The prompt is guidance only; the host still validates every interaction.
 - Axe and pickaxe swings work on deck, including their existing replicated animation serial. Deck swings cannot harvest shoreline resources. Ordinary trees and rocks yield 2–3 wood/stone, rolled by the host; palms still yield one wood and two coconuts.
 - Pickaxe atlas cropping excludes the neighboring axe sliver. New carved totem and square medpack artwork use cached alpha-trimmed atlas regions.
 - The real catalog has 17 items: fishing rod, axe, pickaxe, spyglass, wood, stone, coal, rope, string, leather, medpack, three keys, coconut, fish and cooked fish. Retired puzzle supplies are private objective tokens, not registered voyage loot. Retired entries are cleared when restoring inventories without private definitions.
 
 ## Playtest
 
-Start a new generated voyage, approach each kind of station and check Space interaction without popups. Swing both tools on deck; verify another player sees the swing and no shoreline resource is harvested. Harvest several trees/rocks and check 2–3 yields.
+Start a new generated voyage, approach each kind of station and check its nearby prompt names the current interact key before pressing Space or E. Swing both tools on deck; verify another player sees the swing and no shoreline resource is harvested. Harvest several trees and rocks to confirm their usual yields.
 
 At an island totem, press Space. Check movement and interaction within the clearing, objective completion, automatic completion, Leave, pause/resume and phone controls. A win should produce two distinct shared supply stacks and a five-minute cooldown. Failure should permit immediate retry. Check a guest entering/leaving while the host continues sailing.
 
