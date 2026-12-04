@@ -65,6 +65,7 @@ func build(coast: PackedVector2Array, court: PackedVector2Array, trails: Array[P
 		if entry.kind == 5:
 			entry.kind = [5,8,9,10][i % 4]
 			size *= [0.75,0.55,0.45,0.35][i % 4]
+			size = minf(size,[42.0,28.0,26.0,22.0][i % 4])
 		instances.set_instance_transform_2d(i,Transform2D(Vector2(-size if entry.kind >= 8 and i%2 == 0 else size,0),Vector2(0,size),entry.point-Vector2(0,size*0.3)))
 		instances.set_instance_color(i,Color(entry.tone,entry.tone,entry.tone,1))
 		instances.set_instance_custom_data(i,Color(entry.kind,entry.phase,0,0))
