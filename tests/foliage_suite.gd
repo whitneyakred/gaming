@@ -148,10 +148,10 @@ func run() -> void:
 	var pick_slot := 3
 	service.hud.select_slot(pick_slot)
 	before = service.drops.size()
-	for i in 3:
+	for i in 4:
 		forest.cooldowns.clear()
 		check(forest.chop(service,rock.point,pick_slot),"Pickaxe strike accepted")
-	check(forest.changes[rock_id].hits==3 and service.drops.size()==before+1,"Rock breaks once after three hits")
+	check(forest.changes[rock_id].hits==3 and service.drops.size()==before+1,"Rock breaks once after four pickaxe hits")
 	drop = service.drops.values().back()
 	check(drop.id==&"stone" and drop.quantity in [2,3],"Rock yields two or three stone")
 	forest.cooldowns.clear()

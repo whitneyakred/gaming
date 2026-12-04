@@ -7,9 +7,9 @@ const REACH := 65.0
 const COOLDOWN := 0.6
 @export var regrow_seconds := 600.0
 @export_range(1.0,10.0,0.5) var damage_reset_seconds := 4.0
-const TREE_HEALTH := 6
-const ROCK_HEALTH := 9
-const BUSH_HEALTH := 2
+const TREE_HEALTH := 15
+const ROCK_HEALTH := 20
+const BUSH_HEALTH := 5
 var ship: Ship
 var trees: Dictionary = {}
 var patches: Array[Dictionary] = []
@@ -334,8 +334,8 @@ static func max_health(entry: Dictionary) -> int:
 	return ROCK_HEALTH if entry.kind>=8 else (BUSH_HEALTH if entry.kind==7 else TREE_HEALTH)
 
 static func strike_damage(entry: Dictionary, tool: StringName) -> int:
-	if entry.kind>=8: return 3 if tool==&"pickaxe" else 1
-	return 2 if tool==&"axe" else 1
+	if entry.kind>=8: return 5 if tool==&"pickaxe" else 1
+	return 5 if tool==&"axe" else 1
 
 func target_in_front(origin: Vector2, direction: Vector2) -> String:
 	var best := ""

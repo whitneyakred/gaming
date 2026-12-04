@@ -93,31 +93,40 @@ func resource_health_tests() -> void:
 	var id: String = forest.trees.keys().filter(func(key): return forest.trees[key].kind==8)[0]
 	var entry: Dictionary = forest.trees[id]
 	if role=="host":
+		for guest in ["Alpha","Beta"]: resource_ack(guest,"")
 		for player in NetworkSession.players.values():
 			player.set_overboard(true)
 			player.global_position = entry.point+Vector2(0,40)
 			player.update_land(true)
 		await wait(1)
+		phase("resource_ready")
+		await resource_wait_acks("ready")
 		phase("resource_hit")
 		for i in 100:
 			if forest.changes.has(id): break
 			await wait(0.1)
 		check(forest.changes.get(id,{}).get("damage",0)==1,"Host applies guest punch damage")
 		phase("resource_seen")
+		await resource_wait_acks("seen")
 		await wait(5)
 		check(not forest.changes.has(id),"Host forgets inactive partial damage")
 		phase("resource_reset")
-		await wait(1)
+		await resource_wait_acks("reset")
 		phase("resource_finish")
-		await wait(6)
+		await wait(9)
 		check(forest.changes.get(id,{}).get("hits",0)==3,"Two guests cooperatively break the rock")
 		var drops: Dictionary = NetworkSession.services[1].drops
 		check(drops.values().filter(func(drop): return drop.id==&"stone").size()==1,"Simultaneous finish creates exactly one stone stack")
 		phase("resource_done")
-		await wait(5)
+		await resource_wait_acks("done")
+		await wait(1)
 	else:
 		for i in 150:
-			if read_phase()=="resource_hit": break
+			if read_phase()=="resource_ready": break
+			await wait(0.1)
+		resource_ack(role,"ready")
+		for i in 150:
+			if read_phase() in ["resource_hit","resource_seen"]: break
 			await wait(0.1)
 		var service: InventoryService = NetworkSession.services[NetworkSession.local_id]
 		var slot := -1
@@ -129,17 +138,19 @@ func resource_health_tests() -> void:
 			if read_phase()=="resource_seen": break
 			await wait(0.1)
 		await wait(0.3)
-		check(is_equal_approx(forest.health_fraction(entry),8.0/9.0),"Both guests see authoritative remaining health")
+		check(is_equal_approx(forest.health_fraction(entry),19.0/20.0),"Both guests see authoritative remaining health")
 		check(NetworkSession.players.values().any(func(player): return player.chop_serial>0 and player.chop_item==&""),"Punch animation item replicates")
+		resource_ack(role,"seen")
 		for i in 100:
 			if read_phase()=="resource_reset": break
 			await wait(0.1)
 		await wait(0.3)
 		check(not forest.changes.has(id) and forest.health_fraction(entry)<0,"Guests remove expired health and ring")
+		resource_ack(role,"reset")
 		for i in 50:
 			if read_phase()=="resource_finish": break
 			await wait(0.1)
-		for hit in 6:
+		for hit in 11:
 			NetworkSession.command("chop",{"point":entry.point,"direction":Vector2.UP,"index":slot})
 			await wait(0.7)
 		for i in 100:
@@ -148,7 +159,19 @@ func resource_health_tests() -> void:
 		await wait(0.3)
 		check(forest.changes.get(id,{}).get("hits",0)==3,"Guests share destroyed resource state")
 		check(forest.health_fraction(entry)<0,"Destroyed resource hides health ring")
-		await wait(3)
+		resource_ack(role,"done")
+		await wait(0.5)
+
+func resource_ack(guest: String, stage: String) -> void:
+	var file := FileAccess.open("res://.godot/resource-"+guest+".txt",FileAccess.WRITE)
+	file.store_string(stage)
+	file.close()
+
+func resource_wait_acks(stage: String) -> void:
+	for i in 150:
+		if FileAccess.get_file_as_string("res://.godot/resource-Alpha.txt")==stage and FileAccess.get_file_as_string("res://.godot/resource-Beta.txt")==stage: return
+		await wait(0.1)
+	check(false,"Guests acknowledged resource phase "+stage)
 
 func foliage_network_tests() -> void:
 	for i in 150:
@@ -178,7 +201,7 @@ func foliage_network_tests() -> void:
 		for i in 150:
 			if forest.changes.get(tree_id,{}).get("hits",0)==3: break
 			await wait(0.1)
-		check(forest.changes.get(tree_id,{}).get("hits",0)==3,"Guest's three validated commands fell host tree")
+		check(forest.changes.get(tree_id,{}).get("hits",0)==3,"Guest validated commands break host resource")
 		check(service.inventory.get_quantity(&"wood")==0,"Loot is on ground, not client awarded")
 		check(service.drops.values().any(func(drop: Dictionary)->bool: return drop.id==(&"stone" if mining else &"wood") and drop.quantity in [2,3] and drop.world),"Host owns one wood stack")
 		check_resource_collision(forest,tree_id,true)
@@ -202,7 +225,7 @@ func foliage_network_tests() -> void:
 				if service.local_slots[i].get("id")==(&"pickaxe" if mining else &"axe"): slot=i
 			check(slot>=0,"Guest receives harvesting tool")
 			NetworkSession.command("marker",{"point":point+Vector2(100,100)})
-			for hit in 3:
+			for hit in (4 if mining else 3):
 				NetworkSession.command("chop",{"point":point,"index":slot})
 				await wait(0.8)
 		for i in 150:
@@ -211,7 +234,7 @@ func foliage_network_tests() -> void:
 		await wait(0.3)
 		check(forest.changes.get(tree_id,{}).get("hits",0)==3,"Guest sees same stump")
 		check_resource_collision(forest,tree_id,true)
-		check(NetworkSession.players.values().any(func(player: Node)->bool: return player.chop_serial==3),"Remote swing serial arrives")
+		check(NetworkSession.players.values().any(func(player: Node)->bool: return player.chop_serial==(4 if mining else 3)),"Remote swing serial arrives")
 		var marker_id := 0
 		for id in NetworkSession.identities:
 			if NetworkSession.identities[id].name=="Alpha": marker_id=id
