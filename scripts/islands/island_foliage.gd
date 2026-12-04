@@ -6,6 +6,10 @@ const BERRY_BUSH := preload("res://assets/terrain/rainbow_berry_bush.tres")
 const REACH := 65.0
 const COOLDOWN := 0.6
 @export var regrow_seconds := 600.0
+@export_range(1.0,10.0,0.5) var damage_reset_seconds := 4.0
+const TREE_HEALTH := 6
+const ROCK_HEALTH := 9
+const BUSH_HEALTH := 2
 var ship: Ship
 var trees: Dictionary = {}
 var patches: Array[Dictionary] = []
@@ -132,7 +136,7 @@ func _process(delta: float) -> void:
 	clock += delta
 	if not NetworkSession.online or multiplayer.is_server():
 		for id in changes.keys():
-			if changes[id].hits == 3 and time_now() >= changes[id].until: changes.erase(id)
+			if time_now() >= changes[id].until: changes.erase(id)
 	var camera := get_viewport().get_camera_2d()
 	if camera == null: return
 	var half := get_viewport_rect().size / camera.zoom * 0.5 + Vector2(160,180)
@@ -243,32 +247,30 @@ func chop(service: InventoryService, point: Vector2, slot: int, swing_direction:
 	if not swing_direction.is_finite() or swing_direction.length_squared() > 1.001: return false
 	var player: CharacterBody2D = service.player
 	if not point.is_finite() or not service.can_handle_items() or (player.is_overboard and not player.on_land) or player.inventory_open or player.fishing_active or player.access_motion != &"": return false
-	if slot < 0 or slot >= service.local_slots.size() or service.local_slots[slot].get("id") not in [&"axe",&"pickaxe"]: return false
-	var mining: bool = service.local_slots[slot].get("id") == &"pickaxe"
+	if slot < 0 or slot >= service.local_slots.size(): return false
+	var tool: StringName = service.local_slots[slot].get("id",&"")
+	if not strike_item_allowed(tool): return false
 	service.hud.selected = slot
 	var now := time_now()
 	if now < float(cooldowns.get(service.network_id,-1.0)): return false
 	cooldowns[service.network_id] = now+COOLDOWN
 	# Explicit facing survives the movement between client click and host receipt.
 	var direction := swing_direction.normalized() if swing_direction != Vector2.ZERO else (point-player.global_position).normalized()
+	player.chop_item = tool
 	player.chop_direction = direction
 	player.chop_serial += 1
 	# Deck swings are cosmetic; they cannot harvest nearby shoreline resources.
 	if not player.on_land: return true
-	var best := ""
-	var distance := REACH
-	for id in trees:
-		if (trees[id].kind>=8) != mining: continue
-		if changes.get(id,{}).get("hits",0) == 3: continue
-		var offset: Vector2 = trees[id].point-player.global_position
-		if offset.length() < distance and (offset.length()<18 or direction.dot(offset.normalized()) > 0.35):
-			distance = offset.length(); best = id
+	var best := target_in_front(player.global_position,direction)
 	if best.is_empty(): return true
 	# Never consume a tree if the bounded shared floor inventory cannot hold loot.
 	if service.drops.size() >= 250: return true
-	service.wear_tool(slot)
-	var hits: int = changes.get(best,{}).get("hits",0)+1
-	changes[best] = {"hits":hits,"until":now+regrow_seconds if hits==3 else 0.0}
+	if tool != &"": service.wear_tool(slot)
+	var prior: Dictionary = changes.get(best,{})
+	var damage := int(prior.get("damage",0)) if now < float(prior.get("until",0.0)) else 0
+	damage = mini(max_health(trees[best]),damage+strike_damage(trees[best],tool))
+	var hits := 3 if damage>=max_health(trees[best]) else mini(2,int(prior.get("hits",0))+1)
+	changes[best] = {"hits":hits,"damage":damage,"until":now+(regrow_seconds if hits==3 else damage_reset_seconds)}
 	flashes[best] = 0.35
 	sound(hit_sound(trees[best],hits),trees[best].point)
 	if hits == 3:
@@ -276,7 +278,7 @@ func chop(service: InventoryService, point: Vector2, slot: int, swing_direction:
 			spawn_loot(service,trees[best].point,&"berries",3,Vector2(0,24))
 			return true
 		var palm: bool = trees[best].kind==3
-		spawn_loot(service,trees[best].point,&"stone" if mining else &"wood",1 if palm else randi_range(2,3),Vector2(25,18))
+		spawn_loot(service,trees[best].point,&"stone" if trees[best].kind>=8 else &"wood",1 if palm else randi_range(2,3),Vector2(25,18))
 		if palm: spawn_loot(service,trees[best].point,&"coconut",2,Vector2(-25,18))
 	return true
 
@@ -294,18 +296,24 @@ func restore(state: Dictionary, saved := false) -> void:
 	for id in state:
 		if not trees.has(id): continue
 		var entry: Dictionary = state[id]
-		if not saved and received_state and changes.get(id,{}).get("hits",0) != entry.hits:
+		if not saved and received_state and (changes.get(id,{}).get("hits",0) != entry.hits or changes.get(id,{}).get("damage",0) != entry.get("damage",0)):
 			flashes[id] = 0.35
 			sound(hit_sound(trees[id],entry.hits),trees[id].point)
 	changes = state.duplicate(true)
 	received_state = true
 	if saved:
-		for id in changes:
+		for id in changes.keys():
+			if changes[id].hits != 3:
+				changes.erase(id)
+				continue
 			if changes[id].hits == 3: changes[id].until = time_now()+clampf(changes[id].until,0,regrow_seconds)
 
 func capture_save() -> Dictionary:
 	var result := changes.duplicate(true)
-	for id in result:
+	for id in result.keys():
+		if result[id].hits != 3:
+			result.erase(id)
+			continue
 		if result[id].hits==3: result[id].until = maxf(0.0,result[id].until-time_now())
 	return result
 
@@ -315,5 +323,40 @@ static func valid(state: Variant) -> bool:
 		var entry: Variant = state[id]
 		if not id is String or id.length()>80 or not entry is Dictionary: return false
 		if not entry.get("hits") is int or entry.hits < 1 or entry.hits > 3: return false
+		if entry.has("damage") and (not entry.damage is int or entry.damage<1 or entry.damage>ROCK_HEALTH): return false
 		if not entry.get("until") is float or not is_finite(entry.until) or entry.until < 0: return false
 	return true
+
+static func strike_item_allowed(tool: StringName) -> bool:
+	return tool in [&"",&"axe",&"pickaxe",&"fishing_rod",&"spyglass"]
+
+static func max_health(entry: Dictionary) -> int:
+	return ROCK_HEALTH if entry.kind>=8 else (BUSH_HEALTH if entry.kind==7 else TREE_HEALTH)
+
+static func strike_damage(entry: Dictionary, tool: StringName) -> int:
+	if entry.kind>=8: return 3 if tool==&"pickaxe" else 1
+	return 2 if tool==&"axe" else 1
+
+func target_in_front(origin: Vector2, direction: Vector2) -> String:
+	var best := ""
+	var distance := REACH
+	for id in trees:
+		if changes.get(id,{}).get("hits",0)==3: continue
+		var offset: Vector2 = trees[id].point-origin
+		if offset.length()<distance and (offset.length()<18 or direction.dot(offset.normalized())>0.35):
+			distance=offset.length()
+			best=id
+	return best
+
+func health_fraction(entry: Dictionary) -> float:
+	var state: Dictionary = changes.get(entry.id,{})
+	if state.is_empty() or state.hits==3 or time_now()>=float(state.until): return -1.0
+	return clampf(1.0-float(state.get("damage",0))/max_health(entry),0.0,1.0)
+
+func paint_health(canvas: Node2D, entry: Dictionary) -> void:
+	var fraction := health_fraction(entry)
+	if fraction<0: return
+	canvas.draw_set_transform(entry.point)
+	var center := Vector2(0,-60 if entry.kind<4 else -28)
+	canvas.draw_arc(center,11,0,TAU,32,Color(0.04,0.12,0.16,0.8),4.0)
+	canvas.draw_arc(center,11,-PI*0.5,-PI*0.5+TAU*fraction,32,Color("32658d"),3.0)

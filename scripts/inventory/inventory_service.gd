@@ -28,6 +28,7 @@ var local_slots: Array[Dictionary] = []
 var storage_view: Array[Dictionary] = []
 var scene_key: String
 var hud: CanvasLayer
+var tool_action: AxeAction
 
 func _ready() -> void:
 	add_to_group("inventory_services")
@@ -55,6 +56,7 @@ func _ready() -> void:
 	add_child(eating)
 	if get_parent() is Ship:
 		var axe := AxeAction.new()
+		tool_action = axe
 		axe.service = self
 		player.presentation.add_child(axe)
 

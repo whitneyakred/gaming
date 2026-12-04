@@ -143,7 +143,7 @@ func run() -> void:
 	player.global_position = rock.point+Vector2(0,40)
 	forest.cooldowns.clear()
 	forest.chop(service,rock.point,slot)
-	check(not forest.changes.has(rock_id),"Axe cannot mine stone")
+	check(forest.changes[rock_id].damage==1,"Axe only deals fist damage to stone")
 	check(service.inventory.try_add(&"pickaxe"),"Pickaxe fits empty carrying slot")
 	var pick_slot := 3
 	service.hud.select_slot(pick_slot)
@@ -162,7 +162,7 @@ func run() -> void:
 	player.global_position = palm.point+Vector2(0,40)
 	forest.cooldowns.clear()
 	forest.chop(service,palm.point,pick_slot)
-	check(not forest.changes.has(palm_id),"Pickaxe cannot chop palms")
+	check(forest.changes[palm_id].damage==1,"Pickaxe only deals fist damage to palms")
 	service.hud.select_slot(slot)
 	before = service.drops.size()
 	for i in 3:

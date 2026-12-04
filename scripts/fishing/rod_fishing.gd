@@ -166,6 +166,7 @@ func _input(event: InputEvent) -> void:
 		held = false
 
 func _unhandled_input(event: InputEvent) -> void:
+	if service != null and is_instance_valid(service.tool_action) and service.tool_action.try_strike(event,true): return
 	if NetworkSession.online:
 		if service.network_id != NetworkSession.local_id or PauseMenu.is_paused() or MapState.map_open:
 			return

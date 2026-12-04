@@ -24,6 +24,7 @@ var eat_cooldown: float = 0.0
 var eat_serial: int = 0
 var heal_serial: int = 0
 var chop_serial := 0
+var chop_item: StringName = &"axe"
 var chop_direction := Vector2.RIGHT
 var chop_visual := 0.0
 var splash_serial: int = 0

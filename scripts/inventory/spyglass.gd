@@ -39,6 +39,7 @@ func can_scout() -> bool:
 	return index >= 0 and index < service.local_slots.size() and service.local_slots[index].get("id", &"") == &"spyglass"
 
 func _unhandled_input(event: InputEvent) -> void:
+	if service != null and is_instance_valid(service.tool_action) and service.tool_action.try_strike(event,true): return
 	# GUI consumes clicks first, so selecting/dragging a slot cannot start scouting.
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and can_scout():
 		start()

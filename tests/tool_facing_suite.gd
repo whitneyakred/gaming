@@ -21,16 +21,17 @@ func run() -> void:
 	var player := ship.player
 	player.idle_sprite.set_physics_process(false)
 	var service: InventoryService = ship.get_node("InventorySystem")
+	service.inventory.max_inv_space = 5
 	service.inventory.try_add(&"pickaxe")
 	var axe: AxeAction
 	for child in player.presentation.get_children():
 		if child is AxeAction: axe = child
 	var directions := [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]
 	var actions := ["move_down", "move_left", "move_right", "move_up"]
-	for tool in [&"axe", &"pickaxe"]:
+	for tool in [&"", &"axe", &"pickaxe"]:
 		var slot := -1
 		for index in service.local_slots.size():
-			if service.local_slots[index].get("id") == tool: slot = index
+			if service.local_slots[index].get("id",&"") == tool: slot = index
 		check(slot >= 0, "Test inventory includes tool")
 		if slot < 0: continue
 		service.hud.select_slot(slot)

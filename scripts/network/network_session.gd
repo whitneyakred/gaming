@@ -1,7 +1,7 @@
 extends Node
 ## Desktop ENet co-op. Only the server changes world state and awards items.
 signal status_changed(message: String)
-const PROTOCOL := "holy-ship-coop-28"
+const PROTOCOL := "holy-ship-coop-29"
 var crew_markers: Dictionary = {}
 var loading_overlay: VoyageLoading
 const INPUT_REFRESH_INTERVAL := 0.5
@@ -299,7 +299,7 @@ func load_game() -> void:
 			var port_slots: Array[Dictionary] = []
 			port_slots.assign(_restored.get("port_storage", []))
 			VoyageState.get_ship_storage(18, 1).restore(port_slots)
-			if _restored.get("version", "") not in [PROTOCOL, "holy-ship-coop-27", "holy-ship-coop-26", "holy-ship-coop-25", "holy-ship-coop-24", "holy-ship-coop-23"]:
+			if _restored.get("version", "") not in [PROTOCOL, "holy-ship-coop-28", "holy-ship-coop-27", "holy-ship-coop-26", "holy-ship-coop-25", "holy-ship-coop-24", "holy-ship-coop-23"]:
 				VoyageState.get_ship_storage(18,1).add_items(ItemDatabase.get_item(&"pickaxe"),4)
 			var drops: Dictionary = VoyageState.floor_items.get("ship", {})
 			drops.merge(_restored.get("drops", {}), true)
@@ -773,7 +773,7 @@ func _send_snapshot() -> void:
 		var player: CharacterBody2D = players[id]
 		var service: InventoryService = services[id]
 		var fishing: RodFishing = service.get_node("Fishing")
-		crew[id] = {"chop":player.chop_serial,"chop_direction":player.chop_direction,"island_challenge": player.island_challenge, "heal":player.heal_serial,"splash":player.splash_serial,"splash_position":player.splash_position,"eat": player.eat_serial, "health": player.health, "hunger": player.hunger, "hurt": player.hurt_serial, "respawn": player.respawn_serial, "danger": player.danger_time, "ack": inputs[id].get("ack", inputs[id].get("sequence", -1)), "name": identities[id].name, "position": player.position, "outside": player.is_overboard, "land": player.on_land,
+		crew[id] = {"chop":player.chop_serial,"chop_item":player.chop_item,"chop_direction":player.chop_direction,"island_challenge": player.island_challenge, "heal":player.heal_serial,"splash":player.splash_serial,"splash_position":player.splash_position,"eat": player.eat_serial, "health": player.health, "hunger": player.hunger, "hurt": player.hurt_serial, "respawn": player.respawn_serial, "danger": player.danger_time, "ack": inputs[id].get("ack", inputs[id].get("sequence", -1)), "name": identities[id].name, "position": player.position, "outside": player.is_overboard, "land": player.on_land,
 			"station": str(player.active_station.name) if player.using_station else "", "inventory": _capture_bag(service.inventory),
 			"access_motion": player.access_motion, "access_progress": player.access_progress,
 			"selected": service.hud.selected, "chest": service.hud.storage_open, "chest_id": service.active_chest_id, "grill_open": service.hud.grill_open, "crafting_open": service.hud.crafting_open, "revision": service.view_revision, "pickup_serial": service.pickup_serial, "drop_serial": service.drop_serial,
@@ -898,7 +898,8 @@ static func valid_snapshot(data: Dictionary) -> bool:
 		var entry: Dictionary = data.crew[id]
 		if not _fields(entry, {"name": TYPE_STRING, "position": TYPE_VECTOR2, "outside": TYPE_BOOL, "land": TYPE_BOOL, "station": TYPE_STRING, "selected": TYPE_INT, "chest": TYPE_BOOL, "revision": TYPE_INT, "fish": TYPE_DICTIONARY}): return false
 		if entry.station not in ["", "Helm", "Sail", "Anchor", "Galley"] or not SharedSnapshotState.valid_slots(entry.get("inventory")): return false
-		if not _optional_fields(entry, {"chop":TYPE_INT,"chop_direction":TYPE_VECTOR2,"heal":TYPE_INT,"splash":TYPE_INT,"splash_position":TYPE_VECTOR2,"ack": TYPE_INT, "health": TYPE_INT, "hunger": TYPE_INT, "eat": TYPE_INT, "hurt": TYPE_INT, "respawn": TYPE_INT, "danger": TYPE_FLOAT, "island_challenge": TYPE_BOOL, "access_motion": TYPE_STRING_NAME, "access_progress": TYPE_FLOAT, "chest_id": TYPE_INT, "grill_open": TYPE_BOOL, "crafting_open": TYPE_BOOL, "pickup_serial": TYPE_INT, "drop_serial": TYPE_INT}): return false
+		if not _optional_fields(entry, {"chop_item":TYPE_STRING_NAME,"chop":TYPE_INT,"chop_direction":TYPE_VECTOR2,"heal":TYPE_INT,"splash":TYPE_INT,"splash_position":TYPE_VECTOR2,"ack": TYPE_INT, "health": TYPE_INT, "hunger": TYPE_INT, "eat": TYPE_INT, "hurt": TYPE_INT, "respawn": TYPE_INT, "danger": TYPE_FLOAT, "island_challenge": TYPE_BOOL, "access_motion": TYPE_STRING_NAME, "access_progress": TYPE_FLOAT, "chest_id": TYPE_INT, "grill_open": TYPE_BOOL, "crafting_open": TYPE_BOOL, "pickup_serial": TYPE_INT, "drop_serial": TYPE_INT}): return false
+		if entry.has("chop_item") and not IslandFoliage.strike_item_allowed(entry.chop_item): return false
 		if not _fields(entry.fish, {"attempt": TYPE_INT, "seed": TYPE_INT, "state": TYPE_INT, "target": TYPE_VECTOR2, "origin": TYPE_VECTOR2, "clock": TYPE_FLOAT, "progress": TYPE_FLOAT, "tension": TYPE_FLOAT, "green": TYPE_FLOAT, "width": TYPE_FLOAT, "danger": TYPE_FLOAT, "held": TYPE_BOOL, "catches": TYPE_INT}): return false
 		if not _optional_fields(entry.fish, {"catch_length":TYPE_FLOAT,"catch_angle":TYPE_FLOAT,"catch_phase":TYPE_FLOAT,"catch_speed":TYPE_FLOAT,"catch_id": TYPE_STRING, "catch_species": TYPE_INT, "catch_position": TYPE_VECTOR2}): return false
 		if str(entry.fish.get("catch_id", "")).length() > 80 or int(entry.fish.get("catch_species", 0)) not in range(6): return false
@@ -992,6 +993,7 @@ func apply_snapshot(data: Dictionary) -> void:
 		var respawned: bool = player.respawn_serial != int(entry.get("respawn", 0))
 		player.eat_serial = entry.get("eat", 0)
 		player.heal_serial = entry.get("heal",0)
+		player.chop_item = entry.get("chop_item",&"axe")
 		player.chop_serial = entry.get("chop",0)
 		player.chop_direction = entry.get("chop_direction",Vector2.RIGHT)
 		var splash_seen := player.has_meta("splash_seen")
@@ -1271,7 +1273,7 @@ func save_world() -> void:
 
 func load_world() -> void:
 	var data := VoyageSaves.world(VoyageSaves.selected)
-	if data.get("version") in [PROTOCOL, "holy-ship-coop-27", "holy-ship-coop-26", "holy-ship-coop-25", "holy-ship-coop-24", "holy-ship-coop-23", "holy-ship-coop-22", "holy-ship-coop-21", "holy-ship-coop-20", "holy-ship-coop-19", "holy-ship-coop-18", "holy-ship-coop-17", "holy-ship-coop-16", "holy-ship-coop-15", "holy-ship-coop-14", "holy-ship-coop-13", "holy-ship-coop-11", "holy-ship-coop-8", "holy-ship-coop-7", "holy-ship-coop-6", "holy-ship-coop-5", "holy-ship-coop-4", "holy-ship-coop-3", "holy-ship-coop-2", "holy-ship-coop-1"]:
+	if data.get("version") in [PROTOCOL, "holy-ship-coop-28", "holy-ship-coop-27", "holy-ship-coop-26", "holy-ship-coop-25", "holy-ship-coop-24", "holy-ship-coop-23", "holy-ship-coop-22", "holy-ship-coop-21", "holy-ship-coop-20", "holy-ship-coop-19", "holy-ship-coop-18", "holy-ship-coop-17", "holy-ship-coop-16", "holy-ship-coop-15", "holy-ship-coop-14", "holy-ship-coop-13", "holy-ship-coop-11", "holy-ship-coop-8", "holy-ship-coop-7", "holy-ship-coop-6", "holy-ship-coop-5", "holy-ship-coop-4", "holy-ship-coop-3", "holy-ship-coop-2", "holy-ship-coop-1"]:
 		_restored = data
 		accounts = data.get("accounts", {})
 
